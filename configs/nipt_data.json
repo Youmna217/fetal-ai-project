@@ -1,0 +1,31 @@
+{
+  "task": "nipt_data",
+  "csv_path": "data/CUMCM-2025C.csv",
+  "url": "https://huggingface.co/datasets/cumcm-dataset/CUMCM-2025c-dataset/resolve/main/CUMCM-2025C.csv",
+  "encoding": "gbk",
+  "seed": 42,
+  "ratios": {
+    "train": 0.7,
+    "val": 0.15,
+    "test": 0.15
+  },
+  "out_folder": "results",
+  "features": [
+    "z13",
+    "z18",
+    "z21",
+    "zx",
+    "gc13",
+    "gc18",
+    "gc21",
+    "gc_content",
+    "x_conc",
+    "unique_reads",
+    "aligned_prop",
+    "duplicate_prop",
+    "filtered_prop",
+    "bmi",
+    "age",
+    "gest_week"
+  ]
+}

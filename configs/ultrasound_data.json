@@ -1,0 +1,26 @@
+{
+  "task": "ultrasound_data",
+  "root": "data/ultrasound",
+  "sources": {
+    "set1": "Set1-Training&Validation Sets CNN",
+    "set2": "Set2-Training&Validation Sets ANN Scoring system",
+    "internal_test": "Internal Test Set",
+    "external_test": "External Test Set"
+  },
+  "train_sources": [
+    "set1",
+    "set2"
+  ],
+  "test_sources": [
+    "internal_test",
+    "external_test"
+  ],
+  "image_size": 224,
+  "cache_path": "data/cache/ultrasound_train_224.pt",
+  "seed": 42,
+  "ratios": {
+    "train": 0.8,
+    "val": 0.2
+  },
+  "out_folder": "results"
+}

@@ -1,0 +1,5 @@
+data/*.csv
+data/ultrasound/
+data/cache/
+__pycache__/
+.pytest_cache/

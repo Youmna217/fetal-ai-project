@@ -1,0 +1,43 @@
+{
+  "images": 1684,
+  "per_source": {
+    "set1": {
+      "standard": 812,
+      "non_standard": 0
+    },
+    "set2": {
+      "standard": 249,
+      "non_standard": 311
+    },
+    "internal_test": {
+      "standard": 72,
+      "non_standard": 84
+    },
+    "external_test": {
+      "standard": 64,
+      "non_standard": 92
+    }
+  },
+  "duplicate_groups": 3,
+  "train_pool": {
+    "images_before": 1372,
+    "images_after_removing_duplicates_and_leaks": 1369,
+    "tensor_shape": [
+      1369,
+      1,
+      224,
+      224
+    ],
+    "tensor_dtype": "torch.uint8"
+  },
+  "splits": {
+    "train": {
+      "images": 1095,
+      "standard": 848
+    },
+    "val": {
+      "images": 274,
+      "standard": 212
+    }
+  }
+}

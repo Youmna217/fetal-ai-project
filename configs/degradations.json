@@ -1,0 +1,15 @@
+{
+  "_comment": "Degradation levels fixed before training (proposal, Section 8)",
+  "images": [
+    {"type": "clean"},
+    {"type": "noise", "level": 0.05}, {"type": "noise", "level": 0.1}, {"type": "noise", "level": 0.2},
+    {"type": "blur", "level": 3}, {"type": "blur", "level": 5}, {"type": "blur", "level": 7},
+    {"type": "contrast", "level": 0.5}
+  ],
+  "nipt": [
+    {"type": "clean"},
+    {"type": "noise", "level": 0.05, "clamp": false},
+    {"type": "noise", "level": 0.1, "clamp": false},
+    {"type": "noise", "level": 0.2, "clamp": false}
+  ]
+}

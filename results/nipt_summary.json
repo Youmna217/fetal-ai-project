@@ -1,0 +1,39 @@
+{
+  "all_records": 1687,
+  "female": {
+    "records": 605,
+    "patients": 147,
+    "max_records_per_patient": 9,
+    "positive_records": 67,
+    "positive_patients": 44,
+    "aneuploidy_types": {
+      "T21": 9,
+      "T13": 10,
+      "T18": 33,
+      "T13T18": 11,
+      "T18T21": 2,
+      "T13T21": 2
+    },
+    "missing_values": {
+      "bmi": 1,
+      "zy": 605,
+      "y_conc": 605,
+      "aneuploidy": 538,
+      "pregnancies": 165
+    }
+  },
+  "splits": {
+    "train": {
+      "records": 424,
+      "positives": 51
+    },
+    "val": {
+      "records": 91,
+      "positives": 9
+    },
+    "test": {
+      "records": 90,
+      "positives": 7
+    }
+  }
+}
