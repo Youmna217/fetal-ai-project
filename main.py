@@ -1,5 +1,5 @@
 # Authors : Youmna Chalak, Miryam Harajly
-# Written with the help of a generative AI assistant (declared in the README)
+
 
 # main has no logic: it reads a configuration, builds the objects and calls them (rule C4).
 # Run:  python main.py configs/nipt_data.json
