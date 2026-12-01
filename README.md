@@ -45,6 +45,4 @@ pytest
 - [ ] Step 3: MLP and CNN, Trainer, robustness experiments
 - [ ] Step 4: error analysis, demo, report
 
-## Use of generative AI
-Parts of this code were written with the help of a generative AI assistant (Claude),
-with the instructor's permission. The authors reviewed and understand all of it.
+
