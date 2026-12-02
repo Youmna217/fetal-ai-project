@@ -2,7 +2,6 @@
 Evaluation with tensor operations only (no Python loops over samples).
 
 Authors: Youmna Chalak, Miryam Harajly
-Written with the help of a generative AI assistant (declared in the README).
 
 Metrics used in the project (fixed before training, see the proposal):
 - balanced accuracy, for both tasks

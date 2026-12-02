@@ -1,0 +1,30 @@
+{
+  "task": "baselines",
+  "data": "ultrasound",
+  "data_config": "configs/ultrasound_data.json",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "baseline_image_size": 32,
+  "models": [
+    {
+      "type": "knn",
+      "k": 5
+    },
+    {
+      "type": "knn",
+      "k": 15
+    },
+    {
+      "type": "logistic",
+      "lr": 0.001,
+      "epochs": 100,
+      "patience": 10,
+      "batch_size": 64,
+      "weight_decay": 0.01
+    }
+  ],
+  "out_folder": "results/baselines_ultrasound"
+}

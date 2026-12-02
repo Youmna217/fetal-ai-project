@@ -1,0 +1,218 @@
+[
+  {
+    "model": "z-score rule (Z>=3)",
+    "seed": 0,
+    "split": "val",
+    "balanced_accuracy": 0.5684282183647156,
+    "auc": 0.6192411780357361,
+    "confidence": 0.8125891089439392,
+    "confusion_matrix": [
+      [
+        75,
+        7
+      ],
+      [
+        7,
+        2
+      ]
+    ]
+  },
+  {
+    "model": "z-score rule (Z>=3)",
+    "seed": 1,
+    "split": "val",
+    "balanced_accuracy": 0.5684282183647156,
+    "auc": 0.6192411780357361,
+    "confidence": 0.8125891089439392,
+    "confusion_matrix": [
+      [
+        75,
+        7
+      ],
+      [
+        7,
+        2
+      ]
+    ]
+  },
+  {
+    "model": "z-score rule (Z>=3)",
+    "seed": 2,
+    "split": "val",
+    "balanced_accuracy": 0.5684282183647156,
+    "auc": 0.6192411780357361,
+    "confidence": 0.8125891089439392,
+    "confusion_matrix": [
+      [
+        75,
+        7
+      ],
+      [
+        7,
+        2
+      ]
+    ]
+  },
+  {
+    "model": "k-NN k=5",
+    "seed": 0,
+    "split": "val",
+    "balanced_accuracy": 0.5081300735473633,
+    "auc": 0.5562330484390259,
+    "confidence": 0.9113985896110535,
+    "confusion_matrix": [
+      [
+        56,
+        26
+      ],
+      [
+        6,
+        3
+      ]
+    ]
+  },
+  {
+    "model": "k-NN k=5",
+    "seed": 1,
+    "split": "val",
+    "balanced_accuracy": 0.5081300735473633,
+    "auc": 0.5562330484390259,
+    "confidence": 0.9113985896110535,
+    "confusion_matrix": [
+      [
+        56,
+        26
+      ],
+      [
+        6,
+        3
+      ]
+    ]
+  },
+  {
+    "model": "k-NN k=5",
+    "seed": 2,
+    "split": "val",
+    "balanced_accuracy": 0.5081300735473633,
+    "auc": 0.5562330484390259,
+    "confidence": 0.9113985896110535,
+    "confusion_matrix": [
+      [
+        56,
+        26
+      ],
+      [
+        6,
+        3
+      ]
+    ]
+  },
+  {
+    "model": "k-NN k=15",
+    "seed": 0,
+    "split": "val",
+    "balanced_accuracy": 0.5636856555938721,
+    "auc": 0.565040647983551,
+    "confidence": 0.7969886660575867,
+    "confusion_matrix": [
+      [
+        56,
+        26
+      ],
+      [
+        5,
+        4
+      ]
+    ]
+  },
+  {
+    "model": "k-NN k=15",
+    "seed": 1,
+    "split": "val",
+    "balanced_accuracy": 0.5636856555938721,
+    "auc": 0.565040647983551,
+    "confidence": 0.7969886660575867,
+    "confusion_matrix": [
+      [
+        56,
+        26
+      ],
+      [
+        5,
+        4
+      ]
+    ]
+  },
+  {
+    "model": "k-NN k=15",
+    "seed": 2,
+    "split": "val",
+    "balanced_accuracy": 0.5636856555938721,
+    "auc": 0.565040647983551,
+    "confidence": 0.7969886660575867,
+    "confusion_matrix": [
+      [
+        56,
+        26
+      ],
+      [
+        5,
+        4
+      ]
+    ]
+  },
+  {
+    "model": "logistic regression",
+    "seed": 0,
+    "split": "val",
+    "balanced_accuracy": 0.693089485168457,
+    "auc": 0.8401083946228027,
+    "confidence": 0.7584942579269409,
+    "confusion_matrix": [
+      [
+        59,
+        23
+      ],
+      [
+        3,
+        6
+      ]
+    ]
+  },
+  {
+    "model": "logistic regression",
+    "seed": 1,
+    "split": "val",
+    "balanced_accuracy": 0.6991870403289795,
+    "auc": 0.8387534022331238,
+    "confidence": 0.7634472846984863,
+    "confusion_matrix": [
+      [
+        60,
+        22
+      ],
+      [
+        3,
+        6
+      ]
+    ]
+  },
+  {
+    "model": "logistic regression",
+    "seed": 2,
+    "split": "val",
+    "balanced_accuracy": 0.7113821506500244,
+    "auc": 0.8455284833908081,
+    "confidence": 0.7656099796295166,
+    "confusion_matrix": [
+      [
+        62,
+        20
+      ],
+      [
+        3,
+        6
+      ]
+    ]
+  }
+]

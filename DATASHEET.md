@@ -11,6 +11,15 @@
 ## Ultrasound data (view classification task)
 1. **Source:** "Dataset for Fetus Framework", Mendeley Data, DOI 10.17632/n2rbrb9t4f.1 (Shenzhen People's Hospital).
 2. **Licence:** CC BY 4.0.
-3. **Size:** 1,528 images of 1,519 women + 156 external test images (Longhua branch). Folders: Set1 (Standard only), Set2 (Standard / Non-standard), Internal Test Set, External Test Set.
+3. **Size:** 1,684 images: 1,528 from Shenzhen People's Hospital (1,519 women) + 156 external test images (Longhua branch).
+
+   | Folder | Standard | Non-standard | Use |
+   |---|---|---|---|
+   | Set1 | 812 | 0 | train / val |
+   | Set2 | 249 | 311 | train / val |
+   | Internal Test Set | 72 | 84 | final test |
+   | External Test Set | 64 | 92 | extra test (another hospital branch) |
+
+   3 groups of identical files were found; after removing training images that are also in a test set (and repeated copies), the training pool has 1,369 images (tensor (1369, 1, 224, 224), uint8). Split by image, stratified, seed 42: train 1,095 (848 standard), validation 274 (212 standard).
 4. **Labelling:** Standard / Non-standard, labelled by doctors (folder name = label).
-5. **Known limitation:** no patient or scan identifier (files are numbered); almost one image per woman, so we split by image. TO CHECK: duplicates between Set1 and Set2.
+5. **Known limitation:** no patient or scan identifier (files are numbered); almost one image per woman, so we split by image. The training pool is 77% standard while the test sets are about 45% standard: we use class weights and balanced accuracy.

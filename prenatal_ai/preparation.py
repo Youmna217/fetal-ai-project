@@ -1,5 +1,4 @@
 # Authors : Youmna Chalak, Miryam Harajly
-# Written with the help of a generative AI assistant (declared in the README)
 
 # Step 1 : The whole data preparation, driven by a JSON configuration file
 

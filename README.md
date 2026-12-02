@@ -6,7 +6,7 @@ Authors: Youmna Chalak, Miryam Harajly — Programming for AI and ML, USJ / ESIB
 
 ## Idea in 5 lines
 1. Main task: classify first-trimester ultrasound images as standard / non-standard views for NT measurement.
-2. Second task: screen for trisomy 21, 18 and 13 from NIPT blood-test values, compared directly with the Z-score rule.
+2. Second task: a data audit of NIPT trisomy screening (T13, T18, T21), with the models compared directly with the Z-score rule.
 3. Twist: we test how accuracy and confidence change when the data quality drops (noise, blur, low contrast).
 4. We compare models trained with and without noise/blur augmentation, over 3 seeds.
 5. Success: augmented models lose at least 5 points less balanced accuracy on degraded data.
@@ -32,6 +32,26 @@ python main.py configs/ultrasound_data.json
 - The first run reads all the images (a few minutes) and saves them in `data/cache/`; the next runs are fast.
 - Results: `results/ultrasound_summary.json`, `results/ultrasound_split.json` and 3 plots.
 
+## Run the baselines (step 3)
+```
+python main.py configs/baselines_nipt.json
+python main.py configs/baselines_ultrasound.json
+```
+Every model is trained with 3 seeds and evaluated on the validation set (the test sets stay frozen).
+Results: `results/baselines_*/results.json`, `table.md` (mean ± std) and the loss curves.
+
+NIPT baselines (validation set, 91 records, 9 trisomy):
+
+| Model | Balanced accuracy | AUC |
+|---|---|---|
+| Z-score rule (Z ≥ 3) | 0.568 | 0.619 |
+| k-NN k=5 | 0.508 | 0.556 |
+| k-NN k=15 | 0.564 | 0.565 |
+| Logistic regression (PyTorch) | 0.701 ± 0.008 | 0.841 ± 0.003 |
+
+The logistic regression relies mostly on the X-chromosome concentration, not on the Z-scores:
+this agrees with our data audit (the trisomy labels do not follow the Z-scores). Only 9 positives: to be read with care.
+
 ## Run the tests
 ```
 pytest
@@ -41,10 +61,10 @@ pytest
 - [x] Step 1: patient-level splitter, tensor metrics, degradation classes, model interface, tests
 - [x] Step 1b: NIPT data import (GBK file, short column names, female fetuses, labels, tensors, plots, saved split)
 - [x] Step 2: ultrasound data import (duplicate and leak check, 224x224 tensors with cache, train/val split, plots)
-- [ ] Step 3: baselines and networks (Z-score rule, logistic regression, k-NN)
-- [ ] Step 3: MLP and CNN, Trainer, robustness experiments
-- [ ] Step 4: error analysis, demo, report
+- [x] Step 3: baselines (Standardiser, Trainer, Z-score rule, tensor k-NN, logistic regression, experiment runner)
+- [ ] Step 4: CNN from scratch, pretrained ResNet-18, augmentation, robustness experiments over 3 seeds
+- [ ] Step 5: error analysis, demo, report
 
 ## Use of generative AI
-Parts of this code were written with the help of a generative AI assistant (Claude),
-with the instructor's permission. The authors reviewed and understand all of it.
+With the instructor's permission, we used a generative AI assistant (Claude) to help write parts of the code.
+We reviewed, tested and understand all of it, and we made the design decisions.

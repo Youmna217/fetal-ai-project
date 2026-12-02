@@ -1,5 +1,4 @@
 # Authors : Youmna Chalak, Miryam Harajly
-# Written with the help of a generative AI assistant (declared in the README)
 
 # Step 1 : Plots of the NIPT data (requirement C2 asks for at least 3 plots)
 
@@ -59,6 +58,8 @@ class NIPTExplorer:
         for i,value in enumerate([normalNb,trisomyNb]):
             plt.text(i,value,str(value),ha="center",va="bottom")
 
+        #I leave space above the highest bar for its number
+        plt.ylim(0,max(normalNb,trisomyNb)*1.12)
         plt.ylabel("Number of records")
         plt.title("Class balance (female fetuses)")
 
@@ -111,6 +112,10 @@ class NIPTExplorer:
 
             #Now i draw the rule threshold
             ax.axvline(threshold,color="black",linestyle="--",label=f"Z = {threshold}")
+
+            #I make sure the threshold line is always visible (no Z21 value reaches 3)
+            left,right=ax.get_xlim()
+            ax.set_xlim(left,max(right,threshold+0.5))
 
             ax.set_xlabel(f"Z-score of chromosome {name[1:]}")
             ax.set_ylabel("Records")

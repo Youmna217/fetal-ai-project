@@ -1,0 +1,38 @@
+{
+  "task": "baselines",
+  "data": "nipt",
+  "data_config": "configs/nipt_data.json",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "models": [
+    {
+      "type": "zscore_rule",
+      "columns": [
+        "z13",
+        "z18",
+        "z21"
+      ],
+      "threshold": 3
+    },
+    {
+      "type": "knn",
+      "k": 5
+    },
+    {
+      "type": "knn",
+      "k": 15
+    },
+    {
+      "type": "logistic",
+      "lr": 0.01,
+      "epochs": 200,
+      "patience": 20,
+      "batch_size": 64,
+      "weight_decay": 0.001
+    }
+  ],
+  "out_folder": "results/baselines_nipt"
+}

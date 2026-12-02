@@ -3,3 +3,4 @@ data/ultrasound/
 data/cache/
 __pycache__/
 .pytest_cache/
+results/*/checkpoints/

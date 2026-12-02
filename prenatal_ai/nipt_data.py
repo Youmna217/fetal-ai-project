@@ -1,6 +1,5 @@
 # Authors : Youmna Chalak, Miryam Harajly
 # E-mails : youmna.chalak@net.usj.edu.lb , miryam.harajly@net.usj.edu.lb
-# Written with the help of a generative AI assistant (declared in the README)
 
 # Step 1 : Importing the NIPT data (CUMCM 2025 C dataset)
 

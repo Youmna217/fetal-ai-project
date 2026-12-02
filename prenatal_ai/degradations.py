@@ -2,7 +2,6 @@
 Degradations: ways to lower the quality of the input data.
 
 Authors: Youmna Chalak, Miryam Harajly
-Written with the help of a generative AI assistant (declared in the README).
 
 All degradations are tensor operations, as asked by the instructor:
 - noise with torch.randn_like

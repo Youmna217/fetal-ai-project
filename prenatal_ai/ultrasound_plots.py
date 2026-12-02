@@ -1,5 +1,4 @@
 # Authors : Youmna Chalak, Miryam Harajly
-# Written with the help of a generative AI assistant (declared in the README)
 
 # Step 2 : Plots of the ultrasound data (requirement C2: at least 3 plots or sample views)
 
@@ -76,7 +75,7 @@ class UltrasoundExplorer:
         images=self.__images.get_images()                                     # (N, 1, S, S)
         labels=self.__images.get_labels()                                     # (N,)
 
-        fig,axes=plt.subplots(2,per_class,figsize=(2.5*per_class,5.5))
+        fig,axes=plt.subplots(2,per_class,figsize=(2.5*per_class,6.2))
 
         #First row: standard (label 1), second row: non-standard (label 0)
         for row,(label,title) in enumerate([(1,"Standard"),(0,"Non-standard")]):
@@ -92,6 +91,7 @@ class UltrasoundExplorer:
                     ax.set_title(title,fontsize=9)
 
         fig.suptitle("Sample images after padding and resizing")
+        fig.subplots_adjust(hspace=0.25)
 
         return self.__save("us_samples.png")
 

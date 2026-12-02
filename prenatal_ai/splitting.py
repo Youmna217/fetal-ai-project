@@ -3,7 +3,6 @@ Patient-level train / validation / test split.
 
 Authors: Youmna Chalak, Miryam Harajly
 Project: Trisomy screening (NIPT) and ultrasound view classification
-Written with the help of a generative AI assistant (declared in the README).
 
 Why a patient-level split?
 One woman can have several NIPT records (several blood tests). If her records
