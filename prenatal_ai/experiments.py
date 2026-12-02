@@ -1,7 +1,7 @@
 # Authors : Youmna Chalak, Miryam Harajly
 
-# Step 3 : Running the baselines from a JSON file: every model x every seed,
-#          results stored in a list of dictionaries, then a table (mean +- std over the seeds)
+# Step 3 and 4 : Training models from a JSON file (baselines and CNNs): every model x every seed,
+#                results stored in a list of dictionaries, then a table (mean +- std over the seeds)
 
 import json
 import os
@@ -84,16 +84,17 @@ def load_ultrasound(data_config, size):
 
 #My 1st class
 
-class BaselineExperiment:
+class TrainingExperiment:
     '''
-        BaselineExperiment class trains and evaluates every model of the configuration
-        with every seed, and saves the results, the table and the loss curves.
+        TrainingExperiment class trains and evaluates every model of the configuration
+        with every seed, and saves the results, the table, the loss curves and the checkpoints.
+        It is used for the baselines (step 3) and for the CNNs (step 4).
         The test set is NOT used here: it stays frozen until the final evaluation.
     '''
 
     def __init__(self, config):
         '''
-            Constructor saves a copy of the configuration (for example configs/baselines_nipt.json).
+            Constructor saves a copy of the configuration (for example configs/train_cnn.json).
         '''
 
         self.__config=dict(config)
@@ -115,7 +116,8 @@ class BaselineExperiment:
         if config["data"]=="nipt":
             data=load_nipt(dataConfig)
         else:
-            data=load_ultrasound(dataConfig,config.get("baseline_image_size"))
+            size=config.get("image_size",config.get("baseline_image_size"))
+            data=load_ultrasound(dataConfig,size)
 
         x=data["x"]
         y=data["y"]
@@ -127,6 +129,10 @@ class BaselineExperiment:
         outFolder=config["out_folder"]
         os.makedirs(outFolder,exist_ok=True)
 
+        #I keep a copy of the configuration next to the results (the final evaluation rebuilds the models from it)
+        with open(os.path.join(outFolder,"config.json"),"w") as f:
+            json.dump(config,f,indent=2)
+
         evaluator=Evaluator()
         histories={}
         self.__results=[]
@@ -137,7 +143,10 @@ class BaselineExperiment:
 
                 set_seed(seed)
 
-                checkpoint=os.path.join(outFolder,"checkpoints",f"{modelConfig['type']}_seed{seed}.pt")
+                modelName=modelConfig.get("name",modelConfig["type"])
+                checkpoint=os.path.join(outFolder,"checkpoints",f"{modelName}_seed{seed}.pt")
+
+                print(f"Training {modelName}, seed {seed}...",flush=True)
                 model=build_model(modelConfig,data["feature_names"],checkpoint)
                 model.fit(x[train],y[train],x[val],y[val])
 
@@ -152,7 +161,7 @@ class BaselineExperiment:
                 self.__results.append(result)
 
                 print(f"  {model.get_name():28s} seed {seed}: "
-                      f"balanced acc {metrics['balanced_accuracy']:.3f}  AUC {metrics['auc']:.3f}")
+                      f"balanced acc {metrics['balanced_accuracy']:.3f}  AUC {metrics['auc']:.3f}",flush=True)
 
                 #I keep the history of the first seed for the loss curves
                 if seed==config["seeds"][0] and len(model.get_history())>0:
@@ -244,3 +253,7 @@ class BaselineExperiment:
         '''
 
         return [dict(r) for r in self.__results]
+
+
+#The baselines of step 3 use the same class
+BaselineExperiment=TrainingExperiment

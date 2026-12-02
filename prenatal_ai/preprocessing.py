@@ -89,3 +89,10 @@ class Standardiser:
         '''
 
         return self.__std.clone()
+
+    def get_fill(self):
+        '''
+            get_fill method returns a copy of the values used for missing data (None for images).
+        '''
+
+        return None if self.__fill is None else self.__fill.clone()

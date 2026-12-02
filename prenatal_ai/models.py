@@ -9,6 +9,8 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader
 
+from prenatal_ai.augmentation import NoiseBlurAugmentation
+from prenatal_ai.networks import PretrainedResNet18, SmallCNN
 from prenatal_ai.preprocessing import Standardiser
 from prenatal_ai.training import TensorPairDataset, Trainer
 
@@ -186,11 +188,52 @@ class LogisticNet(nn.Module):
 
 #My 5th class
 
+class StandardisedNetwork(nn.Module):
+    '''
+        StandardisedNetwork class puts the normalisation INSIDE the network, as its first step.
+        Why: the augmentation and the degradations work on the real values (pixels in [0, 1]),
+        so the normalisation must come after them. It also means a saved checkpoint contains
+        its own training statistics (useful for the demo).
+        The statistics are buffers: they are saved with the weights but never trained.
+    '''
+
+    def __init__(self, standardiser, network):
+        '''
+            Constructor copies the training statistics of a fitted Standardiser and keeps the network.
+        '''
+
+        super().__init__()
+
+        self.register_buffer("mean",standardiser.get_mean())
+        self.register_buffer("std",standardiser.get_std())
+
+        fill=standardiser.get_fill()
+        self.register_buffer("fill",fill if fill is not None else torch.zeros_like(self.mean))
+
+        self.network=network
+
+    def forward(self, x):
+        '''
+            forward method: fill the missing values (tables only), standardise with broadcasting, run the network.
+        '''
+
+        x=x.float()
+
+        if x.ndim==2:
+            x=torch.where(torch.isnan(x),self.fill,x)
+
+        x=(x-self.mean)/self.std                                          #broadcasting
+
+        return self.network(x)
+
+
+#My 6th class
+
 class TorchClassifier(ScreeningModel):
     '''
         TorchClassifier class turns any PyTorch network into a ScreeningModel.
-        It standardises the data with the training statistics, uses class weights for the
-        imbalance, and trains the network with our Trainer.
+        It standardises the data with the training statistics (inside the network), uses class
+        weights for the imbalance, and trains the network with our Trainer.
         The same class is used for the logistic regression, the MLP and the CNNs.
     '''
 
@@ -221,13 +264,16 @@ class TorchClassifier(ScreeningModel):
 
         settings=self.__settings
 
-        #First i standardise with the TRAINING statistics only
+        #First i compute the statistics on the TRAINING set only
         self.__standardiser.fit(x_train)
-        xTrain=self.__standardiser.transform(x_train)
-        xVal=self.__standardiser.transform(x_val)
 
-        #Now i build the network for the shape of one sample
-        self.__network=self.__build_network(tuple(xTrain.shape[1:]))
+        #Now i build the network for the shape of one sample, with the normalisation as first step
+        network=self.__build_network(tuple(x_train.shape[1:]))
+        self.__network=StandardisedNetwork(self.__standardiser,network)
+
+        #The DataLoaders give the raw values: augmentation first, normalisation inside the network
+        xTrain=x_train
+        xVal=x_val
 
         #Class weight: a positive sample counts (number of negatives / number of positives) times
         positives=y_train.sum().clamp(min=1).float()
@@ -242,26 +288,27 @@ class TorchClassifier(ScreeningModel):
         valLoader=DataLoader(TensorPairDataset(xVal,y_val),batch_size=settings["batch_size"])
 
         trainer=Trainer(self.__network,lossFunction,optimizer,settings["epochs"],settings["patience"],
-                        self.__checkpoint_path,self.__augment,self.__device)
+                        self.__checkpoint_path,self.__augment,self.__device,
+                        verbose=settings.get("verbose",False))
 
         self.__history=trainer.fit(trainLoader,valLoader)
 
     def predict_proba(self, x):
         '''
-            predict_proba method standardises x and returns the sigmoid of the logits, shape (N,).
+            predict_proba method returns the sigmoid of the logits, shape (N,).
+            x has the raw values (the network standardises them itself).
         '''
 
         assert self.__network is not None, "Call fit() first"
 
-        xStd=self.__standardiser.transform(x)
         batchSize=self.__settings["batch_size"]
         results=[]
 
         self.__network.eval()
 
         with torch.no_grad():
-            for start in range(0,xStd.shape[0],batchSize):
-                batch=xStd[start:start+batchSize].to(self.__device)
+            for start in range(0,x.shape[0],batchSize):
+                batch=x[start:start+batchSize].to(self.__device)
                 results.append(torch.sigmoid(self.__network(batch)).cpu())
 
         resultR=torch.cat(results)                                        # (N,)
@@ -275,13 +322,20 @@ class TorchClassifier(ScreeningModel):
 
         return [dict(h) for h in self.__history]
 
+    def get_network(self):
+        '''
+            get_network method returns the trained network (normalisation included).
+        '''
+
+        return self.__network
+
 
 #My 1st function
 
 def build_model(config, feature_names=None, checkpoint_path=None):
     '''
         build_model function creates a model from a JSON entry, for example
-        {"type": "knn", "k": 5} or {"type": "logistic", "lr": 0.01, ...}.
+        {"type": "knn", "k": 5} or {"type": "resnet18", "name": "resnet18_aug", "augment": true, ...}.
         This way, a new model in an experiment is a new line in a JSON file (rule C9).
         feature_names is the list of the table columns (needed by the Z-score rule).
     '''
@@ -296,9 +350,15 @@ def build_model(config, feature_names=None, checkpoint_path=None):
     if kind=="knn":
         return KNNClassifier(config["k"])
 
+    #All the other models are PyTorch networks trained by our Trainer
+    settings={key:config[key] for key in ["lr","epochs","patience","batch_size"]}
+    settings["weight_decay"]=config.get("weight_decay",0.0)
+    settings["verbose"]=config.get("verbose",False)
+
+    augment=NoiseBlurAugmentation(**config.get("augment_settings",{})) if config.get("augment",False) else None
+    name=config.get("name",kind)
+
     if kind=="logistic":
-        settings={key:config[key] for key in ["lr","epochs","patience","batch_size"]}
-        settings["weight_decay"]=config.get("weight_decay",0.0)
 
         def build_network(sample_shape):
             #The number of inputs is the number of values in one sample
@@ -307,6 +367,13 @@ def build_model(config, feature_names=None, checkpoint_path=None):
                 n=n*d
             return LogisticNet(n)
 
-        return TorchClassifier("logistic regression",build_network,settings,checkpoint_path)
+        return TorchClassifier(config.get("name","logistic regression"),build_network,settings,checkpoint_path,augment)
+
+    if kind=="small_cnn":
+        return TorchClassifier(name,lambda shape:SmallCNN(in_channels=shape[0]),settings,checkpoint_path,augment)
+
+    if kind=="resnet18":
+        pretrained=config.get("pretrained",True)
+        return TorchClassifier(name,lambda shape:PretrainedResNet18(pretrained=pretrained),settings,checkpoint_path,augment)
 
     raise ValueError(f"Unknown model type: {kind}")

@@ -1,0 +1,74 @@
+[
+  {
+    "model": "small_cnn",
+    "seed": 0,
+    "split": "val",
+    "balanced_accuracy": 0.5863511562347412,
+    "auc": 0.9355599284172058,
+    "confidence": 0.8773139715194702,
+    "confusion_matrix": [
+      [
+        11,
+        51
+      ],
+      [
+        1,
+        211
+      ]
+    ]
+  },
+  {
+    "model": "small_cnn_aug",
+    "seed": 0,
+    "split": "val",
+    "balanced_accuracy": 0.8403834104537964,
+    "auc": 0.9295495748519897,
+    "confidence": 0.6711166501045227,
+    "confusion_matrix": [
+      [
+        58,
+        4
+      ],
+      [
+        54,
+        158
+      ]
+    ]
+  },
+  {
+    "model": "resnet18",
+    "seed": 0,
+    "split": "val",
+    "balanced_accuracy": 0.9195830821990967,
+    "auc": 0.9802951812744141,
+    "confidence": 0.9125427007675171,
+    "confusion_matrix": [
+      [
+        57,
+        5
+      ],
+      [
+        17,
+        195
+      ]
+    ]
+  },
+  {
+    "model": "resnet18_aug",
+    "seed": 0,
+    "split": "val",
+    "balanced_accuracy": 0.8912811875343323,
+    "auc": 0.9666007161140442,
+    "confidence": 0.9139560461044312,
+    "confusion_matrix": [
+      [
+        57,
+        5
+      ],
+      [
+        29,
+        183
+      ]
+    ]
+  }
+]

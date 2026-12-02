@@ -5,6 +5,7 @@
 
 import copy
 import os
+import time
 
 import torch
 from torch.utils.data import Dataset
@@ -48,7 +49,7 @@ class Trainer:
     '''
 
     def __init__(self, network, loss_function, optimizer, epochs, patience,
-                 checkpoint_path=None, augment=None, device="cpu"):
+                 checkpoint_path=None, augment=None, device="cpu", verbose=False):
         '''
             Constructor saves the training settings.
             network is an nn.Module that returns one logit per sample, shape (N,).
@@ -57,6 +58,7 @@ class Trainer:
             epochs is the maximum number of epochs, patience the early-stopping patience.
             checkpoint_path is a .pt file for the best weights (or None).
             augment is a function applied to each training batch (or None).
+            verbose=True prints one line per epoch (useful for the long CNN trainings).
         '''
 
         self.__network=network.to(device)
@@ -67,6 +69,7 @@ class Trainer:
         self.__checkpoint_path=checkpoint_path
         self.__augment=augment
         self.__device=device
+        self.__verbose=verbose
 
         #One dictionary per epoch: {"epoch", "train_loss", "val_loss", "val_balanced_accuracy"}
         self.__history=[]
@@ -83,6 +86,8 @@ class Trainer:
 
         for epoch in range(1,self.__epochs+1):
 
+            start=time.time()
+
             #First i train on every batch
             trainLoss=self.__train_one_epoch(train_loader)
 
@@ -91,6 +96,11 @@ class Trainer:
 
             self.__history.append({"epoch":epoch,"train_loss":trainLoss,
                                    "val_loss":valLoss,"val_balanced_accuracy":valBacc})
+
+            if self.__verbose:
+                print(f"    epoch {epoch:2d}/{self.__epochs}  train loss {trainLoss:.3f}  "
+                      f"val loss {valLoss:.3f}  val balanced acc {valBacc:.3f}  ({time.time()-start:.0f} s)",
+                      flush=True)
 
             #I keep the best weights (lowest validation loss)
             if valLoss<bestLoss:

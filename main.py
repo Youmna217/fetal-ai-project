@@ -1,18 +1,24 @@
 # Authors : Youmna Chalak, Miryam Harajly
 
-
 # main has no logic: it reads a configuration, builds the objects and calls them (rule C4).
 # Run:  python main.py configs/nipt_data.json
 #       python main.py configs/ultrasound_data.json
+#       python main.py configs/baselines_nipt.json
+#       python main.py configs/baselines_ultrasound.json
+#       python main.py configs/train_cnn_quick.json   (a short test: 1 seed, 2 epochs)
+#       python main.py configs/train_cnn.json         (all CNN runs: several hours)
 
 import json
 import sys
 
+from prenatal_ai.experiments import TrainingExperiment
 from prenatal_ai.preparation import NIPTPreparation, UltrasoundPreparation
 
 #The "task" written in the JSON file chooses the class to run
 TASKS={"nipt_data":NIPTPreparation,
-       "ultrasound_data":UltrasoundPreparation}
+       "ultrasound_data":UltrasoundPreparation,
+       "baselines":TrainingExperiment,
+       "train":TrainingExperiment}
 
 
 if __name__ == "__main__":
