@@ -63,6 +63,18 @@ python main.py configs/train_cnn.json
   It takes a few hours on a laptop CPU. The ResNet-18 ImageNet weights (about 45 MB) are downloaded the first time.
 - Results: `results/train_cnn/results.json`, `table.md`, the loss curves and the best checkpoints.
 
+## Final evaluation (step 5) — the test sets are used here, once
+```
+python main.py configs/final_evaluation.json
+```
+- Evaluates the 12 trained networks and the baselines on the Internal and External Test Sets,
+  on clean images and on the 7 degradations fixed before training (same noise for every model).
+- Checks the hypothesis: the augmented networks lose at least 5 points less balanced accuracy on
+  noise and blur ("seen"); contrast was never used in training ("unseen").
+- Also evaluates the NIPT models once on the NIPT test set (end of the data audit).
+- Results in `results/final/`: `tables.md`, `results.json`, `robustness_curves.png`,
+  `confidence_curves.png`, `mistakes.png` and `mistakes.json` (error analysis), `nipt_test.json`.
+
 ## Run the tests
 ```
 pytest
@@ -74,5 +86,6 @@ pytest
 - [x] Step 2: ultrasound data import (duplicate and leak check, 224x224 tensors with cache, train/val split, plots)
 - [x] Step 3: baselines (Standardiser, Trainer, Z-score rule, tensor k-NN, logistic regression, experiment runner)
 - [x] Step 4a: CNN from scratch, pretrained ResNet-18, noise/blur augmentation, normalisation inside the network
-- [ ] Step 4b: training (12 runs) and final robustness evaluation on the test sets
-- [ ] Step 5: error analysis, demo, report
+- [ ] Step 4b: training (12 runs)
+- [x] Step 5a: final evaluation code (test sets, degradations, hypothesis check, error analysis)
+- [ ] Step 5b: run the final evaluation, demo, report

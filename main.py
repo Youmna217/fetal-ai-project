@@ -7,18 +7,21 @@
 #       python main.py configs/baselines_ultrasound.json
 #       python main.py configs/train_cnn_quick.json   (a short test: 1 seed, 2 epochs)
 #       python main.py configs/train_cnn.json         (all CNN runs: several hours)
+#       python main.py configs/final_evaluation.json  (the test sets, used once at the end)
 
 import json
 import sys
 
 from prenatal_ai.experiments import TrainingExperiment
+from prenatal_ai.final_evaluation import FinalEvaluation
 from prenatal_ai.preparation import NIPTPreparation, UltrasoundPreparation
 
 #The "task" written in the JSON file chooses the class to run
 TASKS={"nipt_data":NIPTPreparation,
        "ultrasound_data":UltrasoundPreparation,
        "baselines":TrainingExperiment,
-       "train":TrainingExperiment}
+       "train":TrainingExperiment,
+       "final_evaluation":FinalEvaluation}
 
 
 if __name__ == "__main__":

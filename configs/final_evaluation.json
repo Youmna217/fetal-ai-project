@@ -1,0 +1,67 @@
+{
+  "task": "final_evaluation",
+  "data_config": "configs/ultrasound_data.json",
+  "degradations_config": "configs/degradations.json",
+  "train_folder": "results/train_cnn",
+  "baseline_image_size": 32,
+  "baselines": [
+    {
+      "type": "knn",
+      "k": 5
+    },
+    {
+      "type": "logistic",
+      "lr": 0.001,
+      "epochs": 100,
+      "patience": 10,
+      "batch_size": 64,
+      "weight_decay": 0.01
+    }
+  ],
+  "pairs": [
+    [
+      "small_cnn",
+      "small_cnn_aug"
+    ],
+    [
+      "resnet18",
+      "resnet18_aug"
+    ]
+  ],
+  "error_analysis": {
+    "model": "resnet18_aug",
+    "seed": 0
+  },
+  "nipt": {
+    "data_config": "configs/nipt_data.json",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "models": [
+      {
+        "type": "zscore_rule",
+        "columns": [
+          "z13",
+          "z18",
+          "z21"
+        ],
+        "threshold": 3
+      },
+      {
+        "type": "knn",
+        "k": 15
+      },
+      {
+        "type": "logistic",
+        "lr": 0.01,
+        "epochs": 200,
+        "patience": 20,
+        "batch_size": 64,
+        "weight_decay": 0.001
+      }
+    ]
+  },
+  "out_folder": "results/final"
+}

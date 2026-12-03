@@ -332,6 +332,32 @@ class TorchClassifier(ScreeningModel):
 
 #My 1st function
 
+def make_network(config, sample_shape):
+    '''
+        make_network function creates the (untrained) PyTorch network described by a JSON entry.
+        sample_shape is the shape of one sample, for example (16,) for a table or (1, 224, 224) for an image.
+    '''
+
+    kind=config["type"]
+
+    if kind=="logistic":
+        #The number of inputs is the number of values in one sample
+        n=1
+        for d in sample_shape:
+            n=n*d
+        return LogisticNet(n)
+
+    if kind=="small_cnn":
+        return SmallCNN(in_channels=sample_shape[0])
+
+    if kind=="resnet18":
+        return PretrainedResNet18(pretrained=config.get("pretrained",True))
+
+    raise ValueError(f"Unknown network type: {kind}")
+
+
+#My 2nd function
+
 def build_model(config, feature_names=None, checkpoint_path=None):
     '''
         build_model function creates a model from a JSON entry, for example
@@ -356,24 +382,29 @@ def build_model(config, feature_names=None, checkpoint_path=None):
     settings["verbose"]=config.get("verbose",False)
 
     augment=NoiseBlurAugmentation(**config.get("augment_settings",{})) if config.get("augment",False) else None
-    name=config.get("name",kind)
+    name=config.get("name","logistic regression" if kind=="logistic" else kind)
 
-    if kind=="logistic":
+    return TorchClassifier(name,lambda shape:make_network(config,shape),settings,checkpoint_path,augment)
 
-        def build_network(sample_shape):
-            #The number of inputs is the number of values in one sample
-            n=1
-            for d in sample_shape:
-                n=n*d
-            return LogisticNet(n)
 
-        return TorchClassifier(config.get("name","logistic regression"),build_network,settings,checkpoint_path,augment)
+#My 3rd function
 
-    if kind=="small_cnn":
-        return TorchClassifier(name,lambda shape:SmallCNN(in_channels=shape[0]),settings,checkpoint_path,augment)
+def load_network(config, checkpoint_path, sample_shape):
+    '''
+        load_network function rebuilds a trained network from its checkpoint file.
+        It is used by the final evaluation and by the demo.
+        The ImageNet weights are not downloaded again: all the weights come from the checkpoint.
+    '''
 
-    if kind=="resnet18":
-        pretrained=config.get("pretrained",True)
-        return TorchClassifier(name,lambda shape:PretrainedResNet18(pretrained=pretrained),settings,checkpoint_path,augment)
+    #First i build an empty network with the same architecture
+    network=make_network({**config,"pretrained":False},sample_shape)
 
-    raise ValueError(f"Unknown model type: {kind}")
+    #The normalisation buffers get their real values from the checkpoint (load_state_dict)
+    dummy=Standardiser().fit(torch.zeros((2,)+tuple(sample_shape)))
+    wrapped=StandardisedNetwork(dummy,network)
+
+    saved=torch.load(checkpoint_path,map_location="cpu")
+    wrapped.load_state_dict(saved["weights"])
+    wrapped.eval()
+
+    return wrapped
