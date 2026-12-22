@@ -72,3 +72,9 @@ def test_build_from_config():
     assert build_degradation({"type": "blur", "level": 3}).describe() == {"type": "blur", "level": 3}
     with pytest.raises(ValueError):
         build_degradation({"type": "rain"})
+        
+def test_noise_zero_changes_nothing(images):
+    #with sigma equal  0  the noise adds nothing so the image must stay the same       
+        
+    out=GaussianNoise(0.0)(images)
+    assert torch.equal(out,images)
