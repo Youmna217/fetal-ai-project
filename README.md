@@ -14,6 +14,23 @@ Course : Programming for AI and ML - USJ / ESIB
 
 5.Our goal is to show that models trained with augmentation experience a drop in balanced accuracy that is at least 5 percentage points smaller than that of models trained without augmentation when evaluated on degraded data.
 
+## Results
+
+We tested all models on the internal test set (156 images), using the mean over 3 random seeds.
+
+On clean images, our ResNet-18 reaches a balanced accuracy of 0.924, while our best baseline (logistic regression) reaches 0.772. The version trained with noise and blur augmentation also reaches 0.924, so the augmentation costs nothing on clean images.
+
+On degraded images (noise and blur), the normal ResNet-18 loses 32.6 points of balanced accuracy, while the augmented ResNet-18 loses only 2.5 points. Our hypothesis is therefore confirmed: the augmentation reduces the drop by 30.1 points, and we only asked for at least 5 points.
+
+The two pictures below show the same standard image with light noise (sigma = 0.05). The normal network answers "Non-standard" with full confidence, which is wrong. The augmented network answers "Standard", which is correct.
+
+![Normal ResNet-18 with noise](report/demo_resnet18_noise.png)
+
+![Augmented ResNet-18 with noise](report/demo_resnet18_aug_noise.png)
+
+
+
+
 ## Installation
 To install the dependencies required for our project, run:
 ```
