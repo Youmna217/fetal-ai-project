@@ -1,4 +1,4 @@
-# Authors : Youmna Chalak, Miryam Harajly
+
 # We test our NIPT data import and preparation pipeline using
 # a small synthetic CSV file that reproduces the original dataset format.
 # We preserve the original column names, including leading spaces,

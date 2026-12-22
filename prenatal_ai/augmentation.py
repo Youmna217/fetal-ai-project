@@ -1,6 +1,4 @@
-#Students : Youmna Chalak, Miryam Harajly
-
-# Step 4: Training augmentation is the main idea behind our robustness experiment.
+# Training augmentation is the main idea behind our robustness experiment.
 # During training, we randomly apply noise or blur to some images so that the network
 # learns relevant patterns rather than relying too much on details affected by noise.
 #

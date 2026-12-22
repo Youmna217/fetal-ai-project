@@ -15,4 +15,4 @@ The trained networks must exist first (results/train_cnn/checkpoints/), made by:
 
     python main.py configs/train_cnn.json
 
-Not a medical diagnosis: this is a student project for learning purposes only.
+Not a medical diagnosis!

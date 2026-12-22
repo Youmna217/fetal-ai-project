@@ -1,9 +1,9 @@
 """
 Degradations: methods we use to reduce the quality of our input data.
 
-Authors: Youmna Chalak, Miryam Harajly
 
-Following the requirements, we implement all degradations
+
+WE implement all degradations
 using tensor operations:
 - Gaussian noise using torch.randn_like.
 - Gaussian blur using convolution.

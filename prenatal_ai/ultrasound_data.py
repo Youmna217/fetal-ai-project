@@ -1,5 +1,5 @@
 
-# Step 2: Loading and preparing our ultrasound images.
+# Loading and preparing our ultrasound images.
 # We use the Dataset for Fetus Framework, available on Mendeley
 # under the CC BY 4.0 licence.
 

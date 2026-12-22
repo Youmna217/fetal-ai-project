@@ -1,9 +1,6 @@
 """
 Patient-level training, validation and test splitting.
 
-Authors: Youmna Chalak, Miryam Harajly
-Project: Trisomy screening (NIPT) and ultrasound view classification
-
 Why do we use a patient-level split?
 
 In our NIPT dataset, a woman may have several records corresponding
@@ -62,7 +59,7 @@ class PatientSplitter:
         self.__seed = seed
         self.__patients_per_split = {}   # We store the patient identifiers assigned to each split
 
-    # ------------------------------------------------------------------ Public methods
+     
 
     def split(self, patient_ids, labels):
         """
@@ -115,9 +112,7 @@ class PatientSplitter:
         """
         return dict(self.__ratios)
 
-    # ----------------------------------------------------------------- Private methods
-
-    @staticmethod
+    @staticmethod    
     def __group_by_patient(patient_ids):
         """
         We group the records according to their patient identifiers

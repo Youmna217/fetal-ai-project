@@ -1,4 +1,4 @@
-# Steps 3 and 4: Training our baseline models and CNNs using JSON configurations.
+# Training our baseline models and CNNs using JSON configurations.
 # We train each model with every specified seed, store the individual results,
 # and calculate the mean and standard deviation across the seeds.
 

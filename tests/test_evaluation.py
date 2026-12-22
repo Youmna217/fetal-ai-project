@@ -1,5 +1,5 @@
 """
-Authors: Youmna Chalak, Miryam Harajly
+
 
 Unit tests for our tensor-based evaluation metrics.
 

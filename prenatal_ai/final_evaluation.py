@@ -1,4 +1,4 @@
-# Step 5: Final evaluation of our models.
+# Final evaluation of our models.
 # At this stage, we use the test sets for the first and only time.
 #
 # We evaluate:

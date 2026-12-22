@@ -1,4 +1,4 @@
-# Step 3: Implementation of our classification models.
+# Implementation of our classification models.
 # We use a common abstract class, ScreeningModel, for all our models.
 # This allows us to call fit(), predict_proba() and get_name()
 # in our experiments independently of the model being used.

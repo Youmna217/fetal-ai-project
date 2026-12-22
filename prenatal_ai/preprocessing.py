@@ -1,5 +1,5 @@
 
-# Step 3: Standardisation of our data using broadcasting.
+# Standardisation of our data using broadcasting.
 # We compute the statistics exclusively from the training set
 # to prevent data leakage during validation and testing.
 

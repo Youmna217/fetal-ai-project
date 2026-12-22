@@ -1,4 +1,4 @@
-# Step 3: Implementation of our own training loop.
+# Implementation of our own training loop.
 # We explicitly implement the main training operations introduced
 # in our course: zero_grad(), backward() and step().
 # We also perform validation after each epoch, save the best

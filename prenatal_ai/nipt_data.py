@@ -1,4 +1,4 @@
-# Step 1: Loading and preparing our NIPT data (CUMCM 2025 C dataset).
+# Loading and preparing our NIPT data (CUMCM 2025 C dataset).
 
 import os
 import re

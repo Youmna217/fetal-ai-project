@@ -1,4 +1,4 @@
-# Authors: Youmna Chalak, Miryam Harajly
+
 
 # We test our ultrasound data import and preparation pipeline using
 # a small synthetic folder that reproduces the real dataset structure.

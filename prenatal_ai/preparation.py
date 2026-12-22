@@ -1,5 +1,5 @@
 
-# Step 1: Our complete data preparation pipeline.
+# Our complete data preparation pipeline.
 # We manage the preparation of both datasets through JSON configuration
 # files to ensure consistency and reproducibility across our experiments.
 

@@ -1,18 +1,19 @@
 # Trisomy screening (NIPT) and robust ultrasound view classification
 
-Students : Youmna Chalak, Miryam Harajly
-Course : Programming for AI and ML - USJ / ESIB
+Students : Youmna Chalak and Miryam Harajly
+Course : Programming for Ai
 
-## project Idea 
-1.Our main objective is to classify first-trimester ultrasound images into standard and non-standard views for nuchal translucency (NT) measurement.
+## Project idea
 
-2.As a secondary task, we aim to analyze NIPT data for trisomy screening (T13, T18, and T21) and compare the performance of machine learning models with the conventional Z-score rule.
+1. Our main objective is to classify first-trimester ultrasound images into standard and non-standard views for nuchal translucency (NT) measurement.
 
-3.We also want to investigate how model accuracy and prediction confidence are affected when data quality decreases due to noise, blur, or low contrast.
+2. As a secondary task, we aim to analyze NIPT data for trisomy screening (T13, T18, and T21) and compare the performance of machine learning models with the conventional Z-score rule.
 
-4.To evaluate model robustness, we compare models trained with and without noise and blur augmentation using three different random seeds.
+3. We also want to investigate how model accuracy and prediction confidence are affected when data quality decreases due to noise, blur, or low contrast.
 
-5.Our goal is to show that models trained with augmentation experience a drop in balanced accuracy that is at least 5 percentage points smaller than that of models trained without augmentation when evaluated on degraded data.
+4. To evaluate model robustness, we compare models trained with and without noise and blur augmentation using three different random seeds.
+
+5. Our goal is to show that models trained with augmentation experience a drop in balanced accuracy that is at least 5 percentage points smaller than that of models trained without augmentation when evaluated on degraded data.
 
 ## Results
 
@@ -28,20 +29,29 @@ The two pictures below show the same standard image with light noise (sigma = 0.
 
 ![Augmented ResNet-18 with noise](report/demo_resnet18_aug_noise.png)
 
-
-
-
 ## Installation
-To install the dependencies required for our project, run:
-```
+
+We used Python 3.12. First, download the project, open its folder and install the dependencies:
+
+
+git clone https://github.com/Youmna217/fetal-ai-project.git
+cd fetal-ai-project
 pip install -r requirements.txt
-```
+
+
+All the commands below must be run from this folder.
+
+## How to run
+
+The steps must be run in this order: data preparation, baselines, training, final evaluation, then the demo. Each step uses the files created by the step before it.
 
 ## Data Preparation (Steps 1 and 2)
 
-NIPT Dataset
+*NIPT Dataset*
+
 
 python main.py configs/nipt_data.json
+
 
 - The NIPT dataset (CUMCM-2025C.csv, 461 kB) is automatically downloaded into the data/ directory during the first execution.
 
@@ -49,9 +59,11 @@ python main.py configs/nipt_data.json
 
 - This step generates the dataset summary (results/nipt_summary.json), the saved data split (results/nipt_split.json), and three visualization plots in results/plots/.
 
-Ultrasound Dataset
+*Ultrasound Dataset*
+
 
 python main.py configs/ultrasound_data.json
+
 
 - The ultrasound dataset is available on Mendeley Data (DOI: 10.17632/n2rbrb9t4f.1). The four folders (Set1, Set2, Internal Test Set, and External Test Set) should be downloaded and placed in data/ultrasound/.
 
@@ -61,22 +73,25 @@ python main.py configs/ultrasound_data.json
 
 ## Baseline Models (Step 3)
 
+
 python main.py configs/baselines_nipt.json
 python main.py configs/baselines_ultrasound.json
+
 
 We use three different random seeds to train the models and evaluate their performance on the validation set. We keep the test sets unchanged and separate from the training and validation processes to ensure a fair final evaluation.
 
 The results are saved in results/baselines_*/ and include results.json, a performance table (table.md) reporting the mean and standard deviation, and the corresponding loss curves.
 
-NIPT Baseline Results
+*NIPT Baseline Results*
 
 The validation set contains 91 records, including 9 positive trisomy cases.
 
 We obtained the following results on the validation set:
+
 - Z-score rule (Z ≥ 3): Balanced accuracy of 0.568 and AUC of 0.619.
 - k-NN (k = 5): Balanced accuracy of 0.508 and AUC of 0.556.
 - k-NN (k = 15): Balanced accuracy of 0.564 and AUC of 0.565.
-- Logistic regression (PyTorch): Balanced accuracy of 0.701 ± 0.008 and AUC of 0.841 ± 0.003
+- Logistic regression (PyTorch): Balanced accuracy of 0.701 ± 0.008 and AUC of 0.841 ± 0.003.
 
 Among the baseline models, logistic regression achieves the highest balanced accuracy and AUC. However, we observed that its predictions rely mainly on the X-chromosome concentration rather than the Z-scores.
 
@@ -84,8 +99,10 @@ This observation is consistent with the findings of our data audit, where we not
 
 ## CNN Training (Step 4)
 
+
 python main.py configs/train_cnn_quick.json
 python main.py configs/train_cnn.json
+
 
 We provide two training configurations:
 
@@ -101,13 +118,15 @@ The two architectures considered in our project are:
 
 For each architecture, we consider two training scenarios: with and without noise and blur augmentation. This allows us to investigate the contribution of data augmentation to model robustness.
 
-The complete training process takes a few hours when running on a laptop CPU. The pretrained ResNet-18 weights (approximately 45 MB) are automatically downloaded during the first execution.
+The complete training process takes a few hours when running on a laptop CPU. The pretrained ResNet-18 weights (approximately 45 MB) are automatically downloaded during the first execution. If the training stops (for example, if the laptop goes to sleep), running the same command again continues from where it stopped.
 
 The results are stored in results/train_cnn/, including results.json, table.md, the training loss curves, and the best model checkpoints.
 
 ## Final Evaluation (Step 5)
 
+
 python main.py configs/final_evaluation.json
+
 
 At this stage, we use the test sets for the first time to evaluate the final performance of our models.
 
@@ -127,21 +146,20 @@ We also evaluate the NIPT models once on their dedicated test set to complete ou
 
 All final evaluation results are saved in results/final/:
 
-tables.md: Performance comparison tables.
-
-results.json: Detailed numerical results.
-
-robustness_curves.png: Model performance under different degradation conditions.
-
-confidence_curves.png: Changes in prediction confidence.
-
-mistakes.png and mistakes.json: Visualization and analysis of classification errors.
-
-nipt_test.json: Final NIPT test results.
+- tables.md: Performance comparison tables.
+- results.json: Detailed numerical results.
+- robustness_curves.png: Model performance under different degradation conditions.
+- confidence_curves.png: Changes in prediction confidence.
+- mistakes.png and mistakes.json: Visualization and analysis of classification errors.
+- nipt_test.json: Final NIPT test results.
 
 ## Interactive Demonstration
 
+
 python main.py configs/demo.json
+
+
+Note: the demo needs the trained networks, which are not on GitHub because they are too large. Run the CNN training (Step 4) first.
 
 To illustrate the behavior of our trained models, we developed an interactive demonstration using Matplotlib.
 
@@ -153,7 +171,9 @@ This demonstration is intended for educational and experimental purposes only an
 
 ## Unit Testing
 
+
 pytest
+
 
 We use Pytest to verify the correctness of the tested components of our implementation.
 

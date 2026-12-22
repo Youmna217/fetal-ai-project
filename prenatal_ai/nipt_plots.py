@@ -1,7 +1,5 @@
-# Authors : Youmna Chalak, Miryam Harajly
 
-
-# Step 1: Exploratory data visualisation of our NIPT dataset.
+# Exploratory data visualisation of our NIPT dataset.
 # We generate three plots to better understand our data
 # and satisfy requirement C2 of our project.
 

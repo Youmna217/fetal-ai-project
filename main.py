@@ -1,6 +1,4 @@
-
-
-# Following rule C4, we designed our main file to serve only
+# We designed our main file to serve only
 # as the entry point of our project, without implementation logic.
 #
 # We keep the implementation in separate classes and modules.

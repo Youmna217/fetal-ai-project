@@ -1,4 +1,4 @@
-# Authors : Youmna Chalak, Miryam Harajly
+#
 
 # We test our complete experimental pipeline using artificially
 # generated data before applying it to our real datasets.

@@ -1,7 +1,7 @@
 """
-Authors: Youmna Chalak, Miryam Harajly
 
-We test our patient-level splitting procedure to ensure that
+
+We test  here our patient-level splitting procedure to ensure that
 our training, validation and test sets are correctly constructed.
 
 We verify that there is no patient overlap between the splits,

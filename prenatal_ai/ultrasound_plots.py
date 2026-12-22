@@ -1,6 +1,4 @@
-# Authors : Youmna Chalak, Miryam Harajly
-
-# Step 2 : Plots of the ultrasound data (requirement C2: at least 3 plots or sample views)
+# Plots of the ultrasound data 
 # We generate three plots and sample views to better understand
 # our images and satisfy requirement C2 of our project.
 

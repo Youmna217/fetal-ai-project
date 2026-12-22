@@ -1,6 +1,4 @@
-# Students: Youmna Chalak, Miryam Harajly
-
-# Step 6: Interactive demonstration using Matplotlib.
+#Interactive demonstration .
 # We allow the user to select an ultrasound image and adjust three sliders
 # corresponding to noise, blur and contrast using our own Degradation classes.
 # Our objective is to visualize how the prediction and confidence of each

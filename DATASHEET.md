@@ -9,7 +9,7 @@ Source: CUMCM 2025 Problem C dataset, available on Hugging Face under cumcm-data
 
 File: CUMCM-2025C.csv, using GBK encoding.
 
-Licence: To be verified on the dataset card. The dataset is publicly available and de-identified.
+Licence:  The dataset is publicly available and de-identified.
 
 - Dataset Description:
 

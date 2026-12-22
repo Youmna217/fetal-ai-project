@@ -1,6 +1,7 @@
 [
   {
     "model": "k-NN k=5",
+    "config_name": "knn",
     "seed": 0,
     "split": "val",
     "balanced_accuracy": 0.720328688621521,
@@ -19,6 +20,7 @@
   },
   {
     "model": "k-NN k=5",
+    "config_name": "knn",
     "seed": 1,
     "split": "val",
     "balanced_accuracy": 0.720328688621521,
@@ -37,6 +39,7 @@
   },
   {
     "model": "k-NN k=5",
+    "config_name": "knn",
     "seed": 2,
     "split": "val",
     "balanced_accuracy": 0.720328688621521,
@@ -50,65 +53,12 @@
       [
         16,
         196
-      ]
-    ]
-  },
-  {
-    "model": "k-NN k=15",
-    "seed": 0,
-    "split": "val",
-    "balanced_accuracy": 0.6648660898208618,
-    "auc": 0.795762300491333,
-    "confidence": 0.8576322793960571,
-    "confusion_matrix": [
-      [
-        26,
-        36
-      ],
-      [
-        19,
-        193
-      ]
-    ]
-  },
-  {
-    "model": "k-NN k=15",
-    "seed": 1,
-    "split": "val",
-    "balanced_accuracy": 0.6648660898208618,
-    "auc": 0.795762300491333,
-    "confidence": 0.8576322793960571,
-    "confusion_matrix": [
-      [
-        26,
-        36
-      ],
-      [
-        19,
-        193
-      ]
-    ]
-  },
-  {
-    "model": "k-NN k=15",
-    "seed": 2,
-    "split": "val",
-    "balanced_accuracy": 0.6648660898208618,
-    "auc": 0.795762300491333,
-    "confidence": 0.8576322793960571,
-    "confusion_matrix": [
-      [
-        26,
-        36
-      ],
-      [
-        19,
-        193
       ]
     ]
   },
   {
     "model": "logistic regression",
+    "config_name": "logistic",
     "seed": 0,
     "split": "val",
     "balanced_accuracy": 0.7964850664138794,
@@ -123,10 +73,157 @@
         35,
         177
       ]
+    ],
+    "history": [
+      {
+        "epoch": 1,
+        "train_loss": 0.2784258674268853,
+        "val_loss": 0.23674262657652806,
+        "val_balanced_accuracy": 0.7534235715866089
+      },
+      {
+        "epoch": 2,
+        "train_loss": 0.2252029818759117,
+        "val_loss": 0.22579431490306437,
+        "val_balanced_accuracy": 0.7528150081634521
+      },
+      {
+        "epoch": 3,
+        "train_loss": 0.19988271898874954,
+        "val_loss": 0.21577608454836547,
+        "val_balanced_accuracy": 0.7524346113204956
+      },
+      {
+        "epoch": 4,
+        "train_loss": 0.189822506605218,
+        "val_loss": 0.21592304937160797,
+        "val_balanced_accuracy": 0.7807364463806152
+      },
+      {
+        "epoch": 5,
+        "train_loss": 0.18400643549553336,
+        "val_loss": 0.209666471411712,
+        "val_balanced_accuracy": 0.7931375503540039
+      },
+      {
+        "epoch": 6,
+        "train_loss": 0.1755817396455704,
+        "val_loss": 0.2070835241436088,
+        "val_balanced_accuracy": 0.7772367596626282
+      },
+      {
+        "epoch": 7,
+        "train_loss": 0.1703762327971524,
+        "val_loss": 0.20722409816336457,
+        "val_balanced_accuracy": 0.7837035655975342
+      },
+      {
+        "epoch": 8,
+        "train_loss": 0.163346685856989,
+        "val_loss": 0.2064025225321742,
+        "val_balanced_accuracy": 0.8045495748519897
+      },
+      {
+        "epoch": 9,
+        "train_loss": 0.16288118755708547,
+        "val_loss": 0.20543131341029258,
+        "val_balanced_accuracy": 0.7970937490463257
+      },
+      {
+        "epoch": 10,
+        "train_loss": 0.15282198441763448,
+        "val_loss": 0.20534052759626487,
+        "val_balanced_accuracy": 0.7827145457267761
+      },
+      {
+        "epoch": 11,
+        "train_loss": 0.15178331766090436,
+        "val_loss": 0.21732529350658403,
+        "val_balanced_accuracy": 0.766965925693512
+      },
+      {
+        "epoch": 12,
+        "train_loss": 0.15014475115902348,
+        "val_loss": 0.2046889415296325,
+        "val_balanced_accuracy": 0.7803560495376587
+      },
+      {
+        "epoch": 13,
+        "train_loss": 0.14795025514617358,
+        "val_loss": 0.20999761061729305,
+        "val_balanced_accuracy": 0.76795494556427
+      },
+      {
+        "epoch": 14,
+        "train_loss": 0.14119068218148462,
+        "val_loss": 0.20310749902124822,
+        "val_balanced_accuracy": 0.7964850664138794
+      },
+      {
+        "epoch": 15,
+        "train_loss": 0.1409831782522267,
+        "val_loss": 0.20800261944532394,
+        "val_balanced_accuracy": 0.7803560495376587
+      },
+      {
+        "epoch": 16,
+        "train_loss": 0.1361930111771849,
+        "val_loss": 0.21540724736278075,
+        "val_balanced_accuracy": 0.7693244218826294
+      },
+      {
+        "epoch": 17,
+        "train_loss": 0.13295153393048675,
+        "val_loss": 0.20395290247932837,
+        "val_balanced_accuracy": 0.781953752040863
+      },
+      {
+        "epoch": 18,
+        "train_loss": 0.13684515739412612,
+        "val_loss": 0.21347430805220222,
+        "val_balanced_accuracy": 0.7693244218826294
+      },
+      {
+        "epoch": 19,
+        "train_loss": 0.13094779587091376,
+        "val_loss": 0.20462022667383625,
+        "val_balanced_accuracy": 0.8035605549812317
+      },
+      {
+        "epoch": 20,
+        "train_loss": 0.13013636986958926,
+        "val_loss": 0.20382150387676962,
+        "val_balanced_accuracy": 0.7994521856307983
+      },
+      {
+        "epoch": 21,
+        "train_loss": 0.12982461097305767,
+        "val_loss": 0.21243016829673392,
+        "val_balanced_accuracy": 0.7807364463806152
+      },
+      {
+        "epoch": 22,
+        "train_loss": 0.1231719215234665,
+        "val_loss": 0.21051250512365008,
+        "val_balanced_accuracy": 0.7793669700622559
+      },
+      {
+        "epoch": 23,
+        "train_loss": 0.12449336830339475,
+        "val_loss": 0.2054388227253935,
+        "val_balanced_accuracy": 0.7823341488838196
+      },
+      {
+        "epoch": 24,
+        "train_loss": 0.12372098237480203,
+        "val_loss": 0.2089287079598782,
+        "val_balanced_accuracy": 0.7998325824737549
+      }
     ]
   },
   {
     "model": "logistic regression",
+    "config_name": "logistic",
     "seed": 1,
     "split": "val",
     "balanced_accuracy": 0.7941266298294067,
@@ -145,6 +242,7 @@
   },
   {
     "model": "logistic regression",
+    "config_name": "logistic",
     "seed": 2,
     "split": "val",
     "balanced_accuracy": 0.7732806205749512,

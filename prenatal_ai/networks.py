@@ -1,5 +1,5 @@
 
-# Step 4: Implementation of our image classification networks.
+# Implementation of our image classification networks.
 # Both architectures inherit from nn.Module and return one logit per image.
 #
 # - SmallCNN: our own convolutional neural network, implemented from scratch.
