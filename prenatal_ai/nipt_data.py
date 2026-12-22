@@ -1,7 +1,4 @@
-# Authors : Youmna Chalak, Miryam Harajly
-# E-mails : youmna.chalak@net.usj.edu.lb , miryam.harajly@net.usj.edu.lb
-
-# Step 1 : Importing the NIPT data (CUMCM 2025 C dataset)
+# Step 1: Loading and preparing our NIPT data (CUMCM 2025 C dataset).
 
 import os
 import re
@@ -12,13 +9,16 @@ import torch
 from torch.utils.data import Dataset
 
 
-#The file on Hugging Face (public dataset)
+# We retrieve our public NIPT dataset from Hugging Face.
 NIPT_URL="https://huggingface.co/datasets/cumcm-dataset/CUMCM-2025c-dataset/resolve/main/CUMCM-2025C.csv"
 
-#The English column names are long, so i give each one a short name.
-#Some original names start with a space: i remove it before using this dictionary.
-#Note: the FIRST column is called "Proportion of Filtered Reads" but it is really the
-#row number (1, 2, 3...). The real proportion is "Proportion of Filtered Reads.1".
+# We assign shorter names to the original English column names
+# to simplify data manipulation throughout our project.
+# We also remove surrounding spaces before applying this mapping.
+#
+# We noticed that the first column, "Proportion of Filtered Reads",
+# actually contains the row numbers (1, 2, 3, ...).
+# The actual proportion is stored in "Proportion of Filtered Reads.1".
 SHORT_NAMES={
     "Proportion of Filtered Reads":"row_number",
     "Pregnant Woman Code":"patient_id",
@@ -54,52 +54,62 @@ SHORT_NAMES={
     "Fetal Type (e.g., Male Fetus)":"fetal_type",
 }
 
-#Columns that must contain numbers
+# We identify the columns that should contain numerical values.
 NUMERIC_COLUMNS=["age","height","weight","draw_number","bmi","raw_reads","aligned_prop",
                  "duplicate_prop","unique_reads","gc_content","z13","z18","z21","zx","zy",
                  "y_conc","x_conc","gc13","gc18","gc21","filtered_prop","pregnancies","deliveries"]
 
 
-#My 1st function
+# Downloading our NIPT dataset
 
 def download_nipt_csv(path, url=NIPT_URL):
     '''
-        download_nipt_csv function downloads the CSV file only if it is not already on the disk.
-        path is where the file is saved (for example data/CUMCM-2025C.csv).
-        url is the address of the file on Hugging Face.
+        We download the NIPT CSV file only if it is not already
+        available locally.
+
+        The path parameter specifies where we save the dataset,
+        for example data/CUMCM-2025C.csv.
+
+        The url parameter corresponds to the dataset's address
+        on Hugging Face.
     '''
 
-    #First i check if the file already exists
+    # First, we check whether the dataset already exists locally.
     if os.path.exists(path):
         return path
 
-    #Now i create the folder if it is missing
+    # We create the destination folder if it does not already exist.
     folder=os.path.dirname(path)
 
     if folder!="":
         os.makedirs(folder,exist_ok=True)
 
-    #I download the file
+    # We download the dataset from the specified URL.
     print("Downloading",url)
     urllib.request.urlretrieve(url,path)
 
     return path
 
 
-#My 2nd function
+# Converting gestational weeks into numerical values
 
 def parse_gestational_week(text):
     '''
-        parse_gestational_week function converts a text like "11w+6" (11 weeks and 6 days) into weeks: 11.857.
-        text is the value of the "Gestational Week at Detection" column.
-        It returns None if the text cannot be read.
+        We convert gestational age from its original textual format
+        into a numerical value expressed in weeks.
+
+        For example, "11w+6" represents 11 weeks and 6 days,
+        which corresponds to approximately 11.857 weeks.
+
+        The input comes from the "Gestational Week at Detection" column.
+        If the value cannot be interpreted, we return None.
     '''
 
-    #First i check if the value is missing
+    # First, we check whether the value is missing.
     if text is None or pd.isna(text):
         return None
 
-    #Now i look for "<weeks>w" and an optional "+<days>"
+    # We extract the number of weeks and the optional number of days.
     found=re.search(r"(\d+)\s*[wW]\s*(?:\+\s*(\d+))?",str(text))
 
     if found is None:
@@ -107,7 +117,7 @@ def parse_gestational_week(text):
 
     weeks=int(found.group(1))
 
-    #If there is no "+days" part, the number of days is 0
+    # If the number of days is not specified, we set it to zero.
     if found.group(2) is None:
         days=0
     else:
@@ -118,60 +128,78 @@ def parse_gestational_week(text):
     return resultR
 
 
-#My 3rd function
+# Creating our binary classification labels
 
 def aneuploidy_to_label(text):
     '''
-        aneuploidy_to_label function returns 1 if the record has a trisomy (T13, T18 or T21) and 0 otherwise.
-        text is the value of the aneuploidy column (empty for a normal record).
+        We convert the aneuploidy information into binary labels
+        for our NIPT classification task.
+
+        We assign:
+        - 1 if the record contains T13, T18 or T21.
+        - 0 otherwise.
+
+        The input corresponds to the aneuploidy column,
+        which is empty for records considered normal in our dataset.
     '''
 
-    #First i check if the value is empty
+    # We first check whether the value is empty or missing.
     if text is None or pd.isna(text) or str(text).strip()=="":
         return 0
 
-    #Now i look for T13, T18 or T21 in the text (for example "T13T18")
+    # We search for T13, T18 or T21, including combined cases
+    # such as "T13T18".
     if re.search(r"T\s*(13|18|21)",str(text).upper()):
         return 1
 
     return 0
 
 
-#My 1st class
+# Our NIPT data management class
 
 class NIPTTable:
     '''
-        NIPTTable class loads the NIPT CSV file, cleans it and gives the data as lists and tensors.
-        All the attributes are private, the getters return copies.
+        We use this class to load, clean and prepare our NIPT dataset.
+
+        It allows us to retrieve the processed data as lists
+        and PyTorch tensors for our subsequent experiments.
+
+        We keep the attributes private and return copies through
+        the getter methods to protect the original data.
     '''
 
     def __init__(self, csv_path, encoding="gbk"):
         '''
-            Constructor saves the path of the CSV file and its encoding.
-            csv_path is the path of CUMCM-2025C.csv.
-            encoding is "gbk" because the file was written with a Chinese encoding (see the dataset README).
+            We initialize the class by storing the CSV file path
+            and its corresponding encoding.
+
+            We use "gbk" as the default encoding because the original
+            dataset uses a Chinese encoding, as indicated in its README.
         '''
 
         self.__csv_path=csv_path
         self.__encoding=encoding
 
-        #The table is empty until load() is called
+        # We initialize the table as empty until load() is called.
         self.__frame=None
 
     def load(self):
         '''
-            load method reads the CSV file, renames the columns and converts the values.
-            It returns self, so i can write NIPTTable(path).load()
+            We load the CSV file, simplify its column names
+            and convert the values into appropriate formats.
+
+            We return self so that we can directly write:
+            NIPTTable(path).load()
         '''
 
-        #First i read the file with the Chinese encoding
+        # First, we attempt to read the dataset using its original encoding.
         try:
             frame=pd.read_csv(self.__csv_path,encoding=self.__encoding)
         except UnicodeDecodeError:
-            #If gbk does not work, i try utf-8
+            # If the original encoding fails, we try UTF-8.
             frame=pd.read_csv(self.__csv_path,encoding="utf-8")
 
-        #Now i remove the spaces around the column names
+        # We remove unnecessary spaces surrounding the column names.
         cleanNames=[]
 
         for name in frame.columns:
@@ -179,25 +207,27 @@ class NIPTTable:
 
         frame.columns=cleanNames
 
-        #I rename the columns with the short names
+        # We replace the original column names with our shorter names.
         frame=frame.rename(columns=SHORT_NAMES)
 
-        #I check that the important columns are there
+        # We verify that the essential columns for our task are present.
         for name in ["patient_id","z13","z18","z21","aneuploidy","fetal_type"]:
             assert name in frame.columns, f"Missing column: {name}"
 
-        #Now i convert the numeric columns (a bad value becomes NaN)
+        # We convert the numerical columns into numeric values.
+        # Invalid values are converted into NaN.
         for name in NUMERIC_COLUMNS:
             if name in frame.columns:
                 frame[name]=pd.to_numeric(frame[name],errors="coerce")
 
-        #I convert "11w+6" into 11.857 weeks
+        # We convert gestational age into a numerical value in weeks.
         frame["gest_week"]=frame["gest_week_text"].apply(parse_gestational_week)
 
-        #I create the trisomy label (1 = trisomy, 0 = normal)
+        # We create our binary labels: 1 for trisomy and 0 otherwise.
         frame["label"]=frame["aneuploidy"].apply(aneuploidy_to_label)
 
-        #I remove the spaces around the patient codes (for example " B134")
+        # We remove surrounding spaces from the patient identifiers
+        # to ensure consistent identification of each patient.
         frame["patient_id"]=frame["patient_id"].astype(str).str.strip()
 
         self.__frame=frame
@@ -206,14 +236,15 @@ class NIPTTable:
 
     def __check_loaded(self):
         '''
-            __check_loaded private method stops the program if load() was not called.
+            We verify that the dataset has been loaded before
+            accessing or processing its contents.
         '''
 
         assert self.__frame is not None, "Call load() first"
 
     def get_frame(self):
         '''
-            get_frame method returns a copy of the cleaned table.
+            We return a copy of our cleaned NIPT table.
         '''
 
         self.__check_loaded()
@@ -222,22 +253,30 @@ class NIPTTable:
 
     def female_only(self):
         '''
-            female_only method returns a NEW NIPTTable with only the female-fetus records.
-            The trisomy labels exist only for female fetuses in this dataset.
-            We do not predict the fetal sex: we only use it to select the records.
+            We create a new NIPTTable containing only the records
+            corresponding to female fetuses.
+
+            We make this selection because the trisomy labels
+            in our dataset are available only for female fetuses.
+
+            Our objective is not to predict fetal sex.
+            We use this information exclusively to select
+            the relevant records for our classification task.
         '''
 
         self.__check_loaded()
 
-        #First i look at the fetal type text ("Female Fetus" or the Chinese word)
+        # We first identify female fetuses using the English
+        # or Chinese descriptions in the fetal type column.
         fetalType=self.__frame["fetal_type"].astype(str)
         isFemale=fetalType.str.contains("female",case=False)|fetalType.str.contains("女")
 
-        #If the text is not clear, female fetuses have no Y-chromosome concentration
+        # If no female records are identified through the text,
+        # we use missing Y-chromosome concentration as a fallback.
         if isFemale.sum()==0 and "y_conc" in self.__frame.columns:
             isFemale=self.__frame["y_conc"].isna()
 
-        #Now i create a new table that contains only these rows
+        # We create a separate table containing only the selected records.
         resultR=NIPTTable(self.__csv_path,self.__encoding)
         resultR.__frame=self.__frame[isFemale].reset_index(drop=True)
 
@@ -245,7 +284,8 @@ class NIPTTable:
 
     def get_patient_ids(self):
         '''
-            get_patient_ids method returns the list of patient codes, one per record.
+            We return the list of patient identifiers,
+            with one identifier corresponding to each record.
         '''
 
         self.__check_loaded()
@@ -254,7 +294,8 @@ class NIPTTable:
 
     def get_labels(self):
         '''
-            get_labels method returns the trisomy labels as a tensor of shape (N,) and dtype int64.
+            We retrieve our binary trisomy labels as a PyTorch
+            tensor of shape (N,) and data type int64.
         '''
 
         self.__check_loaded()
@@ -265,14 +306,20 @@ class NIPTTable:
 
     def get_features(self, feature_names):
         '''
-            get_features method returns the chosen columns as a tensor of shape (N, F) and dtype float32.
-            feature_names contains the short names of the columns (for example ["z13","z18","z21"]).
-            Missing values stay NaN: they are filled later, using the training set only.
+            We extract the selected features and return them
+            as a PyTorch tensor of shape (N, F) and type float32.
+
+            The feature_names parameter contains the shortened
+            column names, for example ["z13","z18","z21"].
+
+            At this stage, we preserve missing values as NaN.
+            We handle them later using statistics computed
+            exclusively from the training set.
         '''
 
         self.__check_loaded()
 
-        #First i check that every feature exists
+        # We verify that every requested feature exists in our dataset.
         for name in feature_names:
             assert name in self.__frame.columns, f"Unknown feature: {name}"
 
@@ -284,23 +331,29 @@ class NIPTTable:
 
     def summary(self):
         '''
-            summary method returns a dictionary with the main numbers of the table (for the data sheet).
+            We generate a dictionary containing the main descriptive
+            statistics of our NIPT dataset for our datasheet.
+
+            These statistics help us understand the dataset composition,
+            the distribution of positive cases and the missing values.
         '''
 
         self.__check_loaded()
 
         frame=self.__frame
 
-        #I count the records of each patient with a dictionary
+        # We count the number of records associated with each patient.
         recordsPerPatient={}
 
         for pid in frame["patient_id"]:
             recordsPerPatient[pid]=recordsPerPatient.get(pid,0)+1
 
-        #Now i count the positive patients with a set
+        # We use a set to identify the distinct patients
+        # with at least one positive record.
         positivePatients=set(frame.loc[frame["label"]==1,"patient_id"])
 
-        #I count every type of aneuploidy (T21, T18, T13T18...)
+        # We count the occurrences of each aneuploidy type,
+        # including combined cases such as T13T18.
         typesNb={}
 
         for text in frame["aneuploidy"]:
@@ -321,27 +374,36 @@ class NIPTTable:
         return resultR
 
 
-#My 2nd class
+# Our custom PyTorch dataset for NIPT data
 
 class NIPTDataset(Dataset):
     '''
-        NIPTDataset class is our own PyTorch Dataset for the NIPT values.
-        It gives one (features, label) pair at a time, so a DataLoader can make batches.
+        We implement our own PyTorch Dataset to manage the NIPT records.
+
+        Each sample consists of a pair containing its features
+        and corresponding classification label.
+
+        This structure allows us to use a DataLoader to organise
+        our samples into batches during training and evaluation.
     '''
 
     def __init__(self, features, labels, indices):
         '''
-            Constructor keeps only the records of one split.
-            features is a tensor of shape (N, F).
-            labels is a tensor of shape (N,).
-            indices contains the record positions of this split (from PatientSplitter).
+            We initialize our dataset using only the records
+            belonging to a particular split.
+
+            The features tensor has shape (N, F), while the
+            labels tensor has shape (N,).
+
+            The indices parameter contains the positions of the
+            records assigned to this split by our PatientSplitter.
         '''
 
-        #First i check the shapes
+        # We verify that the features and labels have the expected shapes.
         assert features.ndim==2, f"features must be (N, F), got {tuple(features.shape)}"
         assert labels.shape==(features.shape[0],), "One label per record"
 
-        #Now i keep only the rows of this split
+        # We select and store only the records belonging to this split.
         idx=torch.tensor(indices,dtype=torch.int64)
 
         self.__features=features[idx].clone()                                    # (n, F)
@@ -349,28 +411,32 @@ class NIPTDataset(Dataset):
 
     def __len__(self):
         '''
-            __len__ method returns the number of records in this split.
+            We return the total number of records contained
+            in the selected dataset split.
         '''
 
         return self.__labels.shape[0]
 
     def __getitem__(self, i):
         '''
-            __getitem__ method returns the features and the label of record i.
+            We return the features and corresponding label
+            of the record at index i.
         '''
 
         return self.__features[i],self.__labels[i]
 
     def get_features(self):
         '''
-            get_features method returns a copy of all the features of this split, shape (n, F).
+            We return a copy of all the features belonging
+            to this split as a tensor of shape (n, F).
         '''
 
         return self.__features.clone()
 
     def get_labels(self):
         '''
-            get_labels method returns a copy of all the labels of this split, shape (n,).
+            We return a copy of all the labels belonging
+            to this split as a tensor of shape (n,).
         '''
 
         return self.__labels.clone()

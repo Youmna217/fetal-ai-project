@@ -1,10 +1,13 @@
-# Authors : Youmna Chalak, Miryam Harajly
-
-# Step 5 : The FINAL evaluation. The test sets are used here for the first and only time.
-#          - every trained network (4 networks x 3 seeds) and the baselines
-#          - on the Internal Test Set and on the External Test Set (another hospital branch)
-#          - on clean images and on the 7 degradations fixed before training
-#          Then: the hypothesis check, the result tables, the robustness plots and the error analysis.
+# Step 5: Final evaluation of our models.
+# At this stage, we use the test sets for the first and only time.
+#
+# We evaluate:
+# - All our trained networks (4 networks x 3 seeds) and baseline models.
+# - Both the internal and external test sets (another hospital branch).
+# - Clean images and the seven degradations defined before training.
+#
+# Finally, we verify our hypothesis, generate the results tables,
+# plot the robustness curves and perform an error analysis.
 
 import json
 import os
@@ -22,16 +25,20 @@ from prenatal_ai.models import build_model, load_network
 from prenatal_ai.splitting import PatientSplitter
 from prenatal_ai.ultrasound_data import UltrasoundCatalog, UltrasoundImages
 
-#The noise of the degradations is always drawn with this seed, so every model sees the SAME degraded images
+# We use a fixed seed for the degradations to ensure that all our
+# models are evaluated on exactly the same degraded images.
 DEGRADATION_SEED=1234
 
 
-#My 1st function
+# Our prediction function
 
 def predict_with_network(network, x, batch_size=32):
     '''
-        predict_with_network function returns the probabilities of a trained network, shape (N,).
-        x has the raw values (the network standardises them itself).
+        We use this function to obtain the predicted probabilities
+        of a trained network as a tensor of shape (N,).
+
+        We provide the original input values since the network
+        performs the standardisation internally.
     '''
 
     results=[]
@@ -45,11 +52,12 @@ def predict_with_network(network, x, batch_size=32):
     return resultR
 
 
-#My 2nd function
+# Computing the mean and standard deviation
 
 def mean_std(values):
     '''
-        mean_std function returns the mean and the standard deviation of a list of numbers (tensors).
+        We use tensor operations to calculate the mean and
+        standard deviation of a list of numerical values.
     '''
 
     t=torch.tensor(values,dtype=torch.float32)
@@ -57,38 +65,47 @@ def mean_std(values):
     return t.mean().item(),t.std(unbiased=False).item()
 
 
-#My 3rd function
+# Naming the degradation columns
 
 def column_name(info):
     '''
-        column_name function gives the table column of a degradation: "clean", "noise 0.1", "blur 5"...
+        We generate a column name for each degradation in our
+        results tables, such as "clean", "noise 0.1" or "blur 5".
     '''
 
     return "clean" if info["type"]=="clean" else f"{info['type']} {info['level']}"
 
 
-#My 1st class
+# Our final evaluation class
 
 class FinalEvaluation:
     '''
-        FinalEvaluation class runs the final evaluation of the project from a JSON configuration
-        (configs/final_evaluation.json) and saves all the tables and plots in one folder.
+        We use this class to perform the final evaluation of our project
+        based on the parameters specified in our JSON configuration file
+        (configs/final_evaluation.json).
+
+        We save all the generated tables, evaluation results and plots
+        in the same output folder.
     '''
 
     def __init__(self, config):
         '''
-            Constructor saves a copy of the configuration.
+            We initialize the evaluation by storing a copy
+            of the provided configuration.
         '''
 
         self.__config=dict(config)
 
-        #One dictionary per (model, seed, test set, degradation)
+        # We store one dictionary for each combination of model,
+        # seed, test set and degradation.
         self.__results=[]
 
     # ------------------------------------------------------------------ main steps
+
     def run(self):
         '''
-            run method does the whole final evaluation and returns a summary dictionary.
+            We execute the complete final evaluation procedure
+            and return a dictionary summarizing our results.
         '''
 
         config=self.__config
@@ -104,11 +121,12 @@ class FinalEvaluation:
         with open(os.path.join(config["train_folder"],"config.json")) as f:
             trainConfig=json.load(f)
 
-        #First i load the training pool (for the baselines) and the test sets
+        # First, we load our training pool for the baseline models,
+        # along with the internal and external test sets.
         print("Loading the images...",flush=True)
         train,testSets=self.__load_images(dataConfig)
 
-        #Now i evaluate every trained network
+        # We evaluate each of our previously trained networks.
         self.__results=[]
 
         for modelConfig in trainConfig["models"]:
@@ -125,7 +143,9 @@ class FinalEvaluation:
                 network=load_network(modelConfig,checkpoint,tuple(train["x"].shape[1:]))
                 self.__evaluate(name,seed,lambda x:predict_with_network(network,x),testSets,degradations)
 
-        #I retrain the image baselines (they are fast) and evaluate them the same way
+        # We retrain our ultrasound baseline models since their training
+        # is relatively fast, and evaluate them under the same conditions
+        # as our trained networks.
         size=config.get("baseline_image_size",32)
 
         for modelConfig in config.get("baselines",[]):
@@ -141,7 +161,8 @@ class FinalEvaluation:
                 predictor=lambda x,m=model:m.predict_proba(F.adaptive_avg_pool2d(x,(size,size)))
                 self.__evaluate(model.get_name(),seed,predictor,testSets,degradations)
 
-        #I save the raw results, then build the tables, the plots and the error analysis
+        # We save the individual evaluation results before generating
+        # our summary tables, robustness plots and error analysis.
         with open(os.path.join(outFolder,"results.json"),"w") as f:
             json.dump(self.__results,f,indent=2)
 
@@ -166,16 +187,23 @@ class FinalEvaluation:
 
     def __load_images(self, data_config):
         '''
-            __load_images private method returns the training pool (with its train / val split)
-            and a dictionary of the test sets: name -> {"x", "y", "ids"}.
-            The images are float values in [0, 1], shape (N, 1, 224, 224).
+            We load our ultrasound training pool together with its
+            training and validation splits.
+
+            We also return a dictionary containing the test sets,
+            where each test set is represented by its images,
+            labels and image identifiers.
+
+            Our images are represented as float tensors of shape
+            (N, 1, 224, 224), with pixel values in [0, 1].
         '''
 
         catalog=UltrasoundCatalog(data_config["root"],data_config["sources"]).scan()
         size=data_config["image_size"]
         cacheFolder=os.path.dirname(data_config["cache_path"])
 
-        #The training pool: same images, same cache and same split as in the training
+        # We reuse the same training images, cache and splitting
+        # procedure as in our training experiments.
         pool=catalog.remove_leaks(data_config["train_sources"],data_config["test_sources"])
         poolImages=UltrasoundImages(pool,size,data_config["cache_path"]).load()
         y=poolImages.get_labels()
@@ -184,7 +212,7 @@ class FinalEvaluation:
         train={"x":poolImages.get_images().float()/255.0,"y":y,
                "train":splits["train"],"val":splits["val"]}
 
-        #The test sets: each one gets its own cache file
+        # We store each test set in a separate cache file.
         testSets={}
 
         for name in data_config["test_sources"]:
@@ -198,8 +226,11 @@ class FinalEvaluation:
 
     def __evaluate(self, name, seed, predictor, test_sets, degradations):
         '''
-            __evaluate private method evaluates one model on every test set and every degradation,
-            and adds one dictionary per case to the results list.
+            We evaluate a given model on every test set and
+            under every degradation condition.
+
+            For each combination, we calculate our evaluation metrics
+            and append a dictionary containing the results.
         '''
 
         evaluator=Evaluator()
@@ -207,7 +238,8 @@ class FinalEvaluation:
         for testName,test in test_sets.items():
             for degradation in degradations:
 
-                #Same seed for every model: they all see exactly the same degraded images
+                # We reset the degradation seed for every model
+                # to ensure a fair comparison on identical degraded images.
                 torch.manual_seed(DEGRADATION_SEED)
                 x=degradation(test["x"])
 
@@ -221,17 +253,22 @@ class FinalEvaluation:
                                        "confusion_matrix":metrics["confusion_matrix"]})
 
     # ------------------------------------------------------------------ tables
+
     def __select(self, **conditions):
         '''
-            __select private method returns the results that match all the conditions,
-            for example __select(model="resnet18", type="clean").
+            We retrieve the evaluation results that satisfy all
+            the specified conditions.
+
+            For example, __select(model="resnet18", type="clean")
+            retrieves the results of ResNet18 on clean images.
         '''
 
         return [r for r in self.__results if all(r[k]==v for k,v in conditions.items())]
 
     def __model_names(self):
         '''
-            __model_names private method returns the model names in their first order of appearance.
+            We retrieve the names of our evaluated models
+            while preserving their original order of appearance.
         '''
 
         names=[]
@@ -244,8 +281,12 @@ class FinalEvaluation:
 
     def clean_table(self):
         '''
-            clean_table method: one row per model with the mean and std over the seeds,
-            on clean images, for each test set.
+            We generate a summary table of our models' performance
+            on clean ultrasound images.
+
+            For each model and test set, we calculate the mean
+            and standard deviation of balanced accuracy and AUC
+            across the different seeds.
         '''
 
         table=[]
@@ -264,8 +305,13 @@ class FinalEvaluation:
 
     def robustness_table(self, degradations, test_set="internal_test"):
         '''
-            robustness_table method: one row per model, one column per degradation
-            (mean balanced accuracy over the seeds), on the internal test set.
+            We generate a robustness table containing one row
+            per model and one column per degradation condition.
+
+            Each value corresponds to the mean balanced accuracy
+            across the seeds on the selected test set.
+
+            By default, we use the internal test set for this comparison.
         '''
 
         table=[]
@@ -284,12 +330,29 @@ class FinalEvaluation:
 
     def hypothesis_check(self, pairs, degradations, test_set="internal_test"):
         '''
-            hypothesis_check method tests the hypothesis written before the experiments:
-            "the augmented model loses at least 5 points less balanced accuracy on degraded data".
-            Drop = clean balanced accuracy - mean balanced accuracy on the degraded images,
-            computed for each seed, then averaged.
-            "seen" = noise and blur (used in the training augmentation),
-            "unseen" = contrast (never used in training).
+            We evaluate the hypothesis defined in our project proposal
+            before conducting the experiments:
+
+            The augmented model should experience a decrease in balanced
+            accuracy that is at least 5 percentage points smaller than
+            that of the model trained without augmentation.
+
+            We define the performance drop as:
+
+            Drop = clean balanced accuracy - mean degraded balanced accuracy.
+
+            We calculate this drop for each seed and then compute
+            its mean and standard deviation.
+
+            We distinguish between two categories of degradations:
+            - Seen degradations: noise and blur, which we included
+              in our training augmentation.
+            - Unseen degradation: contrast reduction, which we
+              intentionally excluded from training.
+
+            This distinction allows us to investigate whether the
+            robustness acquired during training also generalizes
+            to a previously unseen degradation.
         '''
 
         seenTypes={"noise","blur"}
@@ -314,7 +377,9 @@ class FinalEvaluation:
 
                     drops[name]=mean_std(seedDrops) if seedDrops else (float("nan"),float("nan"))
 
-                #The difference in percentage points: positive = the augmented model loses less
+                # We express the difference in percentage points.
+                # A positive value indicates that our augmented model
+                # experiences a smaller performance drop.
                 difference=100*(drops[normal][0]-drops[augmented][0])
                 row[group]={"drop_normal":drops[normal],"drop_augmented":drops[augmented],
                             "difference_points":difference,
@@ -327,7 +392,9 @@ class FinalEvaluation:
     @staticmethod
     def tables_to_markdown(summary, degradations):
         '''
-            tables_to_markdown function writes the 3 tables in Markdown, ready for the README and the report.
+            We convert our three summary tables into Markdown format
+            so that we can include them directly in our README
+            and final project report.
         '''
 
         lines=["## Clean test images (mean ± std over the seeds)","",
@@ -370,10 +437,14 @@ class FinalEvaluation:
         return "\n".join(lines)+"\n"
 
     # ------------------------------------------------------------------ plots
+
     def __curve(self, name, kind, levels, metric, test_set="internal_test"):
         '''
-            __curve private method returns the mean and std of a metric for each level of one degradation type.
-            The first point is always the clean images.
+            We calculate the mean and standard deviation of a selected
+            evaluation metric for each level of a given degradation.
+
+            We always include the performance on clean images
+            as the first point of our curves to provide a reference.
         '''
 
         means=[]
@@ -393,7 +464,12 @@ class FinalEvaluation:
 
     def __plot_by_type(self, degradations, metric, ylabel, title, filename, out_folder):
         '''
-            __plot_by_type private method draws one subplot per degradation type, one line per model.
+            We generate a separate subplot for each degradation type
+            and represent each model using a different curve.
+
+            We include error bars corresponding to the standard
+            deviation across the seeds to visualize the variability
+            of our experimental results.
         '''
 
         types=[]
@@ -431,7 +507,11 @@ class FinalEvaluation:
 
     def __plot_robustness(self, degradations, out_folder):
         '''
-            __plot_robustness private method: balanced accuracy against the degradation level.
+            We plot balanced accuracy against the degradation level
+            to compare the robustness of our different models.
+
+            These curves allow us to observe how classification
+            performance changes as image quality decreases.
         '''
 
         return self.__plot_by_type(degradations,"balanced_accuracy","Balanced accuracy",
@@ -440,8 +520,12 @@ class FinalEvaluation:
 
     def __plot_confidence(self, degradations, out_folder):
         '''
-            __plot_confidence private method: confidence (mean probability of the chosen class)
-            against the degradation level.
+            We plot the mean probability assigned to the predicted
+            class against the degradation level.
+
+            Our objective is to investigate whether the confidence
+            of our models decreases as the input images become
+            more degraded.
         '''
 
         return self.__plot_by_type(degradations,"confidence","Mean confidence",
@@ -449,12 +533,23 @@ class FinalEvaluation:
                                    "confidence_curves.png",out_folder)
 
     # ------------------------------------------------------------------ error analysis
+
     def __error_analysis(self, settings, train_config, train, test_sets, out_folder):
         '''
-            __error_analysis private method shows the wrong predictions of one model on the
-            internal test set (clean images), with the true class and the predicted probability.
-            We look at these images to see WHY the model is wrong (for example text or small
-            insets on the image: shortcut learning).
+            We perform a qualitative error analysis by examining
+            the incorrect predictions of a selected model on
+            clean images from our internal test set.
+
+            For each displayed image, we include its actual class
+            and the predicted probability of the standard class.
+
+            This allows us to investigate possible reasons behind
+            the incorrect predictions, such as the presence of text
+            or small insets within the ultrasound images.
+
+            We also use this analysis to identify potential signs
+            of shortcut learning, where the model relies on irrelevant
+            visual features instead of meaningful ultrasound characteristics.
         '''
 
         modelConfig=[m for m in train_config["models"] if m.get("name",m["type"])==settings["model"]][0]
@@ -464,16 +559,19 @@ class FinalEvaluation:
 
         test=test_sets["internal_test"]
         probs=predict_with_network(network,test["x"])
-        wrong=((probs>=0.5).long()!=test["y"]).nonzero().view(-1)        #positions of the mistakes
+        wrong=((probs>=0.5).long()!=test["y"]).nonzero().view(-1)        # Indices of the incorrect predictions
 
-        #I save the list of mistakes (for the report)
+        # We save the list of incorrect predictions, including
+        # the image identifiers, actual labels and predicted probabilities,
+        # for further analysis in our report.
         mistakes=[{"image":test["ids"][i],"true":"standard" if test["y"][i]==1 else "non-standard",
                    "prob_standard":round(probs[i].item(),3)} for i in wrong.tolist()]
 
         with open(os.path.join(out_folder,"mistakes.json"),"w") as f:
             json.dump(mistakes,f,indent=2)
 
-        #Now i draw up to 16 wrong images
+        # We display up to 16 incorrectly classified ultrasound images
+        # to visually investigate the errors made by our model.
         shown=wrong[:16].tolist()
         columns=4
         rows=max(1,(len(shown)+columns-1)//columns)
@@ -499,10 +597,14 @@ class FinalEvaluation:
         return path
 
     # ------------------------------------------------------------------ NIPT audit
+
     def __nipt_test(self, settings, out_folder):
         '''
-            __nipt_test private method evaluates the NIPT models ONCE on the NIPT test set
-            (the last step of the data audit).
+            As the final step of our NIPT data audit, we evaluate
+            our NIPT models on the previously reserved test set.
+
+            We perform this evaluation only during the final
+            evaluation stage of our project.
         '''
 
         with open(settings["data_config"]) as f:
@@ -522,7 +624,9 @@ class FinalEvaluation:
                 rows.append({"model":model.get_name(),"seed":seed,
                              "balanced_accuracy":metrics["balanced_accuracy"],"auc":metrics["auc"]})
 
-        #I group by model (dictionary) and compute mean and std
+        # We group our NIPT evaluation results by model and calculate
+        # the mean and standard deviation of the evaluation metrics
+        # across the different seeds.
         groups={}
 
         for r in rows:
@@ -539,7 +643,8 @@ class FinalEvaluation:
 
     def get_results(self):
         '''
-            get_results method returns a copy of the list of results.
+            We return a copy of our results list, including
+            a copy of each individual results dictionary.
         '''
 
         return [dict(r) for r in self.__results]

@@ -1,7 +1,7 @@
-# Authors : Youmna Chalak, Miryam Harajly
-
-# Step 3 : The models. They all share the abstract class ScreeningModel, so the experiment code
-#          only calls fit(), predict_proba() and get_name() and never needs to know which model it runs.
+# Step 3: Implementation of our classification models.
+# We use a common abstract class, ScreeningModel, for all our models.
+# This allows us to call fit(), predict_proba() and get_name()
+# in our experiments independently of the model being used.
 
 from abc import ABC, abstractmethod
 
@@ -15,23 +15,25 @@ from prenatal_ai.preprocessing import Standardiser
 from prenatal_ai.training import TensorPairDataset, Trainer
 
 
-#My 1st class
+# Our abstract classification model
 
 class ScreeningModel(ABC):
     '''
-        ScreeningModel is the abstract class shared by all the baselines and all the networks.
+        We define a common abstract class shared by all our
+        baseline models and neural networks.
     '''
 
     def __init__(self, name):
         '''
-            Constructor saves the name of the model (used in the result tables).
+            We store the model name, which we later use
+            in our experimental results and summary tables.
         '''
 
         self.__name=name
 
     def get_name(self):
         '''
-            get_name method returns the name of the model.
+            We return the name of the model.
         '''
 
         return self.__name
@@ -39,37 +41,47 @@ class ScreeningModel(ABC):
     @abstractmethod
     def fit(self, x_train, y_train, x_val, y_val):
         '''
-            fit method learns from the training set.
-            The validation set is only used to choose settings or keep the best epoch.
+            We train the model using the training set.
+
+            We use the validation set only to select settings
+            or retain the best training epoch.
         '''
 
     @abstractmethod
     def predict_proba(self, x):
         '''
-            predict_proba method returns a tensor (N,) with the probability of class 1.
+            We return a tensor of shape (N,) containing
+            the predicted probability of class 1 for each sample.
         '''
 
     def get_history(self):
         '''
-            get_history method returns the training history (empty for models without training).
+            We return the training history.
+            For models that do not require training, we return an empty list.
         '''
 
         return []
 
 
-#My 2nd class
+# Our Z-score baseline
 
 class ZScoreRule(ScreeningModel):
     '''
-        ZScoreRule class is the clinical rule of NIPT screening:
-        a record is positive if the Z-score of chromosome 13, 18 or 21 is >= threshold (usually 3).
-        It learns nothing: fit() does nothing.
+        We implement the clinical Z-score rule as a baseline
+        for our NIPT screening task.
+
+        A record is classified as positive if the Z-score of
+        chromosome 13, 18 or 21 reaches or exceeds the specified
+        threshold, which is usually 3.
+
+        Since this is a predefined rule, no training is required.
     '''
 
     def __init__(self, column_indices, threshold):
         '''
-            Constructor saves the positions of the Z-score columns and the threshold.
-            column_indices are the positions of z13, z18 and z21 in the feature tensor.
+            We store the threshold and the positions of the
+            Z-score columns corresponding to z13, z18 and z21
+            in our feature tensor.
         '''
 
         super().__init__(f"z-score rule (Z>={threshold})")
@@ -79,20 +91,29 @@ class ZScoreRule(ScreeningModel):
 
     def fit(self, x_train, y_train, x_val, y_val):
         '''
-            fit method does nothing: the rule is fixed by the doctors, not learned.
+            We do not perform any training because this baseline
+            relies on a predefined screening rule rather than
+            parameters learned from the data.
         '''
 
         pass
 
     def predict_proba(self, x):
         '''
-            predict_proba method uses the largest of the 3 Z-scores.
-            sigmoid(maxZ - threshold) is >= 0.5 exactly when maxZ >= threshold, so the rule
-            gives the same decision, and the score can still be used for the AUC.
+            We extract the maximum Z-score among the three chromosomes.
+
+            We then apply sigmoid(maxZ - threshold) to obtain a score
+            between 0 and 1.
+
+            This score is greater than or equal to 0.5 exactly when
+            maxZ is greater than or equal to the threshold.
+
+            This allows us to preserve the original classification rule
+            while obtaining a score that can also be used to compute AUC.
         '''
 
         z=x[:,self.__columns].float()                                     # (N, 3)
-        z=torch.nan_to_num(z,nan=0.0)                                      #a missing Z-score counts as normal
+        z=torch.nan_to_num(z,nan=0.0)                                      # We replace missing Z-scores with zero
         maxZ=z.max(dim=1).values                                           # (N,)
 
         resultR=torch.sigmoid(maxZ-self.__threshold)
@@ -100,19 +121,27 @@ class ZScoreRule(ScreeningModel):
         return resultR
 
 
-#My 3rd class
+# Our k-nearest neighbours baseline
 
 class KNNClassifier(ScreeningModel):
     '''
-        KNNClassifier class is the k-NN of our labs, rewritten with tensors (no Python loops):
-        torch.cdist computes all the distances at once and topk finds the k nearest.
-        Each neighbour votes with a weight 1 / (size of its class), so the big class does not win
-        only because it is big (class balancing).
+        We implement the k-NN algorithm studied during our laboratory
+        sessions using tensor operations instead of Python loops.
+
+        We use torch.cdist to compute the distances simultaneously
+        and topk to identify the k nearest neighbours.
+
+        To account for class imbalance, we assign each neighbour
+        a weight inversely proportional to the size of its class.
+
+        This prevents the majority class from dominating the prediction
+        simply because it contains more training samples.
     '''
 
     def __init__(self, k):
         '''
-            Constructor saves k, the number of neighbours.
+            We initialize our classifier by storing k,
+            the number of nearest neighbours to consider.
         '''
 
         super().__init__(f"k-NN k={k}")
@@ -125,28 +154,34 @@ class KNNClassifier(ScreeningModel):
 
     def fit(self, x_train, y_train, x_val, y_val):
         '''
-            fit method stores the standardised training data (k-NN has no training).
+            Since k-NN does not require iterative training,
+            we standardise and store our training data
+            together with the corresponding labels.
         '''
 
-        x=x_train.flatten(start_dim=1)                                    # (N, D): images become vectors
+        x=x_train.flatten(start_dim=1)                                    # (N, D): We convert images into vectors
 
         self.__standardiser.fit(x)
         self.__x=self.__standardiser.transform(x)                         # (N, D)
         self.__y=y_train.long().clone()                                   # (N,)
 
-        #Weight of each class = 1 / number of training samples of that class
+        # We assign each class a weight equal to the inverse
+        # of its number of training samples.
         counts=torch.bincount(self.__y,minlength=2).float()               # (2,)
         self.__class_weight=1.0/counts.clamp(min=1)                       # (2,)
 
     def predict_proba(self, x):
         '''
-            predict_proba method returns the weighted share of positive neighbours.
+            We calculate the predicted probability of the positive
+            class as the weighted proportion of positive neighbours.
         '''
 
         assert self.__x is not None, "Call fit() first"
 
         q=self.__standardiser.transform(x.flatten(start_dim=1))          # (M, D)
 
+        # We calculate all distances between the input samples
+        # and our stored training samples.
         distances=torch.cdist(q,self.__x)                                 # (M, N): all distances at once
         k=min(self.__k,self.__x.shape[0])
         nearest=distances.topk(k,dim=1,largest=False).indices             # (M, k)
@@ -159,17 +194,22 @@ class KNNClassifier(ScreeningModel):
         return resultR
 
 
-#My 4th class
+# Our logistic regression network
 
 class LogisticNet(nn.Module):
     '''
-        LogisticNet class is a logistic regression written as a PyTorch network:
-        one linear layer that gives one logit per sample. The sigmoid is inside the loss.
+        We implement logistic regression as a simple PyTorch network
+        containing a single linear layer.
+
+        The network produces one logit per sample.
+        During training, the sigmoid operation is handled directly
+        by our loss function.
     '''
 
     def __init__(self, n_features):
         '''
-            Constructor creates the linear layer.
+            We initialize the linear layer using the number
+            of input features.
         '''
 
         super().__init__()
@@ -178,7 +218,9 @@ class LogisticNet(nn.Module):
 
     def forward(self, x):
         '''
-            forward method flattens the input and returns the logits, shape (N,).
+            We flatten the input samples and pass them through
+            the linear layer to obtain a tensor of logits
+            with shape (N,).
         '''
 
         x=x.flatten(start_dim=1)                                          # (N, D)
@@ -186,20 +228,31 @@ class LogisticNet(nn.Module):
         return self.linear(x).squeeze(1)                                  # (N,)
 
 
-#My 5th class
+# Our network with integrated standardisation
 
 class StandardisedNetwork(nn.Module):
     '''
-        StandardisedNetwork class puts the normalisation INSIDE the network, as its first step.
-        Why: the augmentation and the degradations work on the real values (pixels in [0, 1]),
-        so the normalisation must come after them. It also means a saved checkpoint contains
-        its own training statistics (useful for the demo).
-        The statistics are buffers: they are saved with the weights but never trained.
+        We integrate the standardisation procedure directly into
+        our neural networks as their first processing step.
+
+        We made this choice because our augmentations and degradations
+        operate on the original input values, such as ultrasound
+        pixel values between 0 and 1.
+
+        Therefore, we need to apply standardisation after these operations.
+
+        This approach also allows us to store the training statistics
+        within each model checkpoint, which is particularly useful
+        during our final evaluation and interactive demonstration.
+
+        We register these statistics as buffers so that they are saved
+        alongside the model weights without being trainable parameters.
     '''
 
     def __init__(self, standardiser, network):
         '''
-            Constructor copies the training statistics of a fitted Standardiser and keeps the network.
+            We retrieve the statistics from our fitted Standardiser
+            and store the network that will process the standardised data.
         '''
 
         super().__init__()
@@ -214,7 +267,10 @@ class StandardisedNetwork(nn.Module):
 
     def forward(self, x):
         '''
-            forward method: fill the missing values (tables only), standardise with broadcasting, run the network.
+            We first replace missing values when working with tabular data.
+
+            We then standardise the input using broadcasting
+            and pass the resulting tensor through our network.
         '''
 
         x=x.float()
@@ -222,27 +278,41 @@ class StandardisedNetwork(nn.Module):
         if x.ndim==2:
             x=torch.where(torch.isnan(x),self.fill,x)
 
-        x=(x-self.mean)/self.std                                          #broadcasting
+        x=(x-self.mean)/self.std                                          # We standardise using broadcasting
 
         return self.network(x)
 
 
-#My 6th class
+# Our general PyTorch classifier
 
 class TorchClassifier(ScreeningModel):
     '''
-        TorchClassifier class turns any PyTorch network into a ScreeningModel.
-        It standardises the data with the training statistics (inside the network), uses class
-        weights for the imbalance, and trains the network with our Trainer.
-        The same class is used for the logistic regression, the MLP and the CNNs.
+        We use this class to integrate PyTorch networks into
+        our common ScreeningModel interface.
+
+        We standardise the input data using statistics computed
+        exclusively from the training set.
+
+        We also introduce class weights to account for class imbalance
+        and train our networks using our Trainer class.
+
+        This common implementation allows us to use the same
+        training procedure for logistic regression, MLPs and CNNs.
     '''
 
     def __init__(self, name, build_network, settings, checkpoint_path=None, augment=None):
         '''
-            Constructor saves how to build the network and the training settings.
-            build_network is a function: input shape of one sample -> nn.Module.
-            settings is a dict: {"lr", "epochs", "patience", "batch_size", "weight_decay"}.
-            augment is a function applied to each training batch (or None).
+            We store the network construction function,
+            training settings and optional augmentation procedure.
+
+            The build_network function receives the shape of one sample
+            and returns a PyTorch nn.Module.
+
+            Our training settings include the learning rate,
+            number of epochs, patience, batch size and weight decay.
+
+            When augmentation is enabled, we apply it to the
+            training batches.
         '''
 
         super().__init__(name)
@@ -259,23 +329,29 @@ class TorchClassifier(ScreeningModel):
 
     def fit(self, x_train, y_train, x_val, y_val):
         '''
-            fit method standardises the data, builds the network and trains it.
+            We prepare our training data, construct the network
+            and train it using the specified configuration.
         '''
 
         settings=self.__settings
 
-        #First i compute the statistics on the TRAINING set only
+        # First, we compute the standardisation statistics using
+        # only the training set to prevent data leakage.
         self.__standardiser.fit(x_train)
 
-        #Now i build the network for the shape of one sample, with the normalisation as first step
+        # We construct the network according to the shape of one sample
+        # and integrate standardisation as its first processing step.
         network=self.__build_network(tuple(x_train.shape[1:]))
         self.__network=StandardisedNetwork(self.__standardiser,network)
 
-        #The DataLoaders give the raw values: augmentation first, normalisation inside the network
+        # We provide the original values to our DataLoaders.
+        # Augmentation is applied first, followed by standardisation
+        # inside the network.
         xTrain=x_train
         xVal=x_val
 
-        #Class weight: a positive sample counts (number of negatives / number of positives) times
+        # To account for class imbalance, we calculate the positive
+        # class weight as the ratio of negative to positive samples.
         positives=y_train.sum().clamp(min=1).float()
         negatives=(y_train.shape[0]-y_train.sum()).float()
         lossFunction=nn.BCEWithLogitsLoss(pos_weight=(negatives/positives).to(self.__device))
@@ -283,7 +359,9 @@ class TorchClassifier(ScreeningModel):
         optimizer=torch.optim.Adam(self.__network.parameters(),lr=settings["lr"],
                                    weight_decay=settings.get("weight_decay",0.0))
 
-        #I create the DataLoaders (the training one is shuffled at every epoch)
+        # We create the training and validation DataLoaders.
+        # We shuffle the training samples at each epoch while
+        # keeping the validation samples in their original order.
         trainLoader=DataLoader(TensorPairDataset(xTrain,y_train),batch_size=settings["batch_size"],shuffle=True)
         valLoader=DataLoader(TensorPairDataset(xVal,y_val),batch_size=settings["batch_size"])
 
@@ -295,8 +373,14 @@ class TorchClassifier(ScreeningModel):
 
     def predict_proba(self, x):
         '''
-            predict_proba method returns the sigmoid of the logits, shape (N,).
-            x has the raw values (the network standardises them itself).
+            We obtain the predicted probabilities by applying
+            the sigmoid function to the logits produced by our network.
+
+            We process the samples in batches and return a tensor
+            of shape (N,).
+
+            We provide the original input values because
+            standardisation is already integrated into our network.
         '''
 
         assert self.__network is not None, "Call fit() first"
@@ -317,31 +401,41 @@ class TorchClassifier(ScreeningModel):
 
     def get_history(self):
         '''
-            get_history method returns a copy of the training history (for the loss curves).
+            We return a copy of the training history so that
+            we can generate our training and validation loss curves.
         '''
 
         return [dict(h) for h in self.__history]
 
     def get_network(self):
         '''
-            get_network method returns the trained network (normalisation included).
+            We return the trained network, including its
+            integrated standardisation procedure.
         '''
 
         return self.__network
 
 
-#My 1st function
+# Constructing our neural network architectures
 
 def make_network(config, sample_shape):
     '''
-        make_network function creates the (untrained) PyTorch network described by a JSON entry.
-        sample_shape is the shape of one sample, for example (16,) for a table or (1, 224, 224) for an image.
+        We construct an untrained PyTorch network according to
+        the architecture specified in our JSON configuration.
+
+        The sample_shape parameter represents the dimensions
+        of an individual input sample.
+
+        For example, (16,) corresponds to a tabular sample
+        with 16 features, while (1, 224, 224) corresponds
+        to a grayscale ultrasound image.
     '''
 
     kind=config["type"]
 
     if kind=="logistic":
-        #The number of inputs is the number of values in one sample
+        # We calculate the total number of input features
+        # by multiplying the dimensions of one sample.
         n=1
         for d in sample_shape:
             n=n*d
@@ -356,27 +450,38 @@ def make_network(config, sample_shape):
     raise ValueError(f"Unknown network type: {kind}")
 
 
-#My 2nd function
+# Building our classification models from the configuration
 
 def build_model(config, feature_names=None, checkpoint_path=None):
     '''
-        build_model function creates a model from a JSON entry, for example
-        {"type": "knn", "k": 5} or {"type": "resnet18", "name": "resnet18_aug", "augment": true, ...}.
-        This way, a new model in an experiment is a new line in a JSON file (rule C9).
-        feature_names is the list of the table columns (needed by the Z-score rule).
+        We use this function to construct a classification model
+        based on the parameters provided in our JSON configuration.
+
+        For example:
+        - {"type": "knn", "k": 5}
+        - {"type": "resnet18", "name": "resnet18_aug", "augment": true, ...}
+
+        This approach allows us to introduce new model configurations
+        into our experiments without modifying the implementation,
+        as required by rule C9.
+
+        We also provide the feature names when working with tabular
+        data, since they are needed to identify the Z-score columns.
     '''
 
     kind=config["type"]
 
     if kind=="zscore_rule":
-        #I find the positions of the Z-score columns in the feature list
+        # We identify the positions of the required Z-score columns
+        # within our list of selected features.
         indices=[feature_names.index(name) for name in config["columns"]]
         return ZScoreRule(indices,config["threshold"])
 
     if kind=="knn":
         return KNNClassifier(config["k"])
 
-    #All the other models are PyTorch networks trained by our Trainer
+    # For the remaining models, we use PyTorch networks
+    # trained through our common Trainer implementation.
     settings={key:config[key] for key in ["lr","epochs","patience","batch_size"]}
     settings["weight_decay"]=config.get("weight_decay",0.0)
     settings["verbose"]=config.get("verbose",False)
@@ -387,19 +492,27 @@ def build_model(config, feature_names=None, checkpoint_path=None):
     return TorchClassifier(name,lambda shape:make_network(config,shape),settings,checkpoint_path,augment)
 
 
-#My 3rd function
+# Loading our previously trained networks
 
 def load_network(config, checkpoint_path, sample_shape):
     '''
-        load_network function rebuilds a trained network from its checkpoint file.
-        It is used by the final evaluation and by the demo.
-        The ImageNet weights are not downloaded again: all the weights come from the checkpoint.
+        We reconstruct a previously trained network using
+        its saved checkpoint.
+
+        We use this function during our final evaluation
+        and interactive demonstration.
+
+        Since the checkpoint already contains the trained weights,
+        we do not need to download the pretrained ImageNet weights again.
     '''
 
-    #First i build an empty network with the same architecture
+    # First, we construct an untrained network with the same
+    # architecture as the previously trained model.
     network=make_network({**config,"pretrained":False},sample_shape)
 
-    #The normalisation buffers get their real values from the checkpoint (load_state_dict)
+    # We initialize temporary standardisation statistics.
+    # Their actual values are restored from the saved checkpoint
+    # when we call load_state_dict.
     dummy=Standardiser().fit(torch.zeros((2,)+tuple(sample_shape)))
     wrapped=StandardisedNetwork(dummy,network)
 

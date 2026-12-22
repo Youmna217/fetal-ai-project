@@ -1,26 +1,33 @@
-# Authors : Youmna Chalak, Miryam Harajly
 
-# Step 4 : The image networks. Both are subclasses of nn.Module and return one logit per image.
-#          - SmallCNN: our own CNN, written from scratch
-#          - PretrainedResNet18: ResNet-18 from torchvision, pretrained on ImageNet (DECLARED: we did
-#            not train it from zero), with its final layer replaced for our 2 classes
+# Step 4: Implementation of our image classification networks.
+# Both architectures inherit from nn.Module and return one logit per image.
+#
+# - SmallCNN: our own convolutional neural network, implemented from scratch.
+# - PretrainedResNet18: we use the ResNet-18 architecture from torchvision
+#   with pretrained ImageNet weights. We explicitly mention that we did
+#   not train this architecture from scratch. We adapt its final layer
+#   to our binary classification task.
 
 import torch
 import torch.nn as nn
 import torchvision
 
 
-#My 1st class
+# Our convolutional block
 
 class ConvBlock(nn.Module):
     '''
-        ConvBlock class is one block of our CNN: convolution -> batch normalisation -> ReLU -> max pooling.
-        The max pooling divides the height and the width by 2.
+        We define a convolutional block that consists of four operations:
+        convolution, batch normalisation, ReLU activation and max pooling.
+
+        We use max pooling to reduce the spatial dimensions of the
+        feature maps by a factor of two.
     '''
 
     def __init__(self, in_channels, out_channels):
         '''
-            Constructor creates the layers of the block.
+            We initialize the layers of our convolutional block
+            according to the number of input and output channels.
         '''
 
         super().__init__()
@@ -32,25 +39,41 @@ class ConvBlock(nn.Module):
 
     def forward(self, x):
         '''
-            forward method: (N, C_in, H, W) -> (N, C_out, H/2, W/2)
+            We pass the input through the convolution, normalisation,
+            activation and pooling layers.
+
+            Input shape:  (N, C_in, H, W)
+            Output shape: (N, C_out, H/2, W/2)
         '''
 
         return self.pool(self.relu(self.norm(self.conv(x))))
 
 
-#My 2nd class
+# Our CNN architecture implemented from scratch
 
 class SmallCNN(nn.Module):
     '''
-        SmallCNN class is our own CNN: 4 ConvBlocks (16, 32, 64, 128 filters),
-        a global average pooling, a dropout and one linear layer that gives the logit.
-        For a 224 x 224 image: 224 -> 112 -> 56 -> 28 -> 14, then the average gives one value per filter.
+        We design our own CNN using four convolutional blocks
+        with 16, 32, 64 and 128 filters, respectively.
+
+        We then apply global average pooling, dropout and a final
+        linear layer that produces one logit per image.
+
+        For an input image of size 224 x 224, the spatial dimensions
+        progressively decrease as follows:
+
+        224 -> 112 -> 56 -> 28 -> 14
+
+        Finally, global average pooling gives us one value per filter.
     '''
 
     def __init__(self, in_channels=1, dropout=0.3):
         '''
-            Constructor creates the blocks and the classifier.
-            in_channels is 1 because the ultrasound images are gray.
+            We initialize our convolutional blocks, pooling layer,
+            dropout layer and final classifier.
+
+            We use one input channel because our ultrasound images
+            are grayscale.
         '''
 
         super().__init__()
@@ -59,13 +82,21 @@ class SmallCNN(nn.Module):
                                     ConvBlock(16,32),
                                     ConvBlock(32,64),
                                     ConvBlock(64,128))
-        self.pool=nn.AdaptiveAvgPool2d(1)                                  #any image size works
+        self.pool=nn.AdaptiveAvgPool2d(1)                                  # We support different input image sizes
         self.dropout=nn.Dropout(dropout)
         self.classifier=nn.Linear(128,1)
 
     def forward(self, x):
         '''
-            forward method: (N, 1, H, W) -> (N,) logits
+            We extract features from our input images using the
+            convolutional blocks, followed by global average pooling
+            and dropout.
+
+            We then pass the extracted features through the final
+            linear layer to obtain one logit per image.
+
+            Input shape:  (N, 1, H, W)
+            Output shape: (N,)
         '''
 
         x=self.features(x)                                                # (N, 128, H/16, W/16)
@@ -75,20 +106,33 @@ class SmallCNN(nn.Module):
         return self.classifier(x).squeeze(1)                              # (N,)
 
 
-#My 3rd class
+# Our pretrained ResNet-18 architecture
 
 class PretrainedResNet18(nn.Module):
     '''
-        PretrainedResNet18 class uses the ResNet-18 of torchvision, pretrained on ImageNet.
-        Two changes:
-        1. ImageNet images have 3 colour channels and ours are gray: the gray channel is repeated 3 times.
-        2. The final layer (1000 ImageNet classes) is replaced by a new linear layer with 1 output.
+        We use the ResNet-18 architecture available in torchvision,
+        with weights pretrained on the ImageNet dataset.
+
+        To adapt this architecture to our ultrasound classification
+        task, we introduce two modifications:
+
+        1. Since ImageNet images contain three colour channels and
+           our ultrasound images are grayscale, we repeat the grayscale
+           channel three times to match the expected input dimensions.
+
+        2. We replace the original classification layer, which predicts
+           1000 ImageNet classes, with a new linear layer that produces
+           one logit for our binary classification task.
     '''
 
     def __init__(self, pretrained=True, dropout=0.3):
         '''
-            Constructor loads ResNet-18 and replaces its final layer.
-            pretrained=True downloads the ImageNet weights the first time (about 45 MB).
+            We initialize ResNet-18 and replace its final classification
+            layer to adapt it to our task.
+
+            When pretrained=True, the ImageNet weights are downloaded
+            during the first execution if they are not already available
+            locally. These weights occupy approximately 45 MB.
         '''
 
         super().__init__()
@@ -96,16 +140,23 @@ class PretrainedResNet18(nn.Module):
         weights=torchvision.models.ResNet18_Weights.IMAGENET1K_V1 if pretrained else None
         self.backbone=torchvision.models.resnet18(weights=weights)
 
-        #I replace the final layer: 512 features -> 1 logit
+        # We replace the original classification layer with dropout
+        # and a linear layer that maps 512 features to one logit.
         nFeatures=self.backbone.fc.in_features
         self.backbone.fc=nn.Sequential(nn.Dropout(dropout),nn.Linear(nFeatures,1))
 
     def forward(self, x):
         '''
-            forward method: (N, 1, H, W) -> (N,) logits
+            We adapt our grayscale images to the three-channel input
+            expected by ResNet-18 and pass them through the network.
+
+            The network returns one logit per image.
+
+            Input shape:  (N, 1, H, W)
+            Output shape: (N,)
         '''
 
         if x.shape[1]==1:
-            x=x.expand(-1,3,-1,-1)                                        # (N, 3, H, W): gray -> 3 channels
+            x=x.expand(-1,3,-1,-1)                                        # (N, 3, H, W): We expand the grayscale channel to three channels
 
-        return self.backbone(x).squeeze(1)                                # (N,)
+        return self.backbone(x).squeeze(1)                          # (N,)

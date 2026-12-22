@@ -1,6 +1,7 @@
-# Authors : Youmna Chalak, Miryam Harajly
 
-# Step 1 : The whole data preparation, driven by a JSON configuration file
+# Step 1: Our complete data preparation pipeline.
+# We manage the preparation of both datasets through JSON configuration
+# files to ensure consistency and reproducibility across our experiments.
 
 import json
 import os
@@ -12,43 +13,59 @@ from prenatal_ai.ultrasound_data import UltrasoundCatalog, UltrasoundImages
 from prenatal_ai.ultrasound_plots import UltrasoundExplorer
 
 
-#My 1st class
+# Our NIPT data preparation class
 
 class NIPTPreparation:
     '''
-        NIPTPreparation class runs step 1 from a configuration dictionary:
-        download -> load -> keep female fetuses -> summary -> patient-level split -> plots.
+        We use this class to manage the complete preparation
+        of our NIPT dataset based on a configuration dictionary.
+
+        Our preparation pipeline consists of the following steps:
+
+        1. Download the dataset.
+        2. Load and clean the data.
+        3. Select the records corresponding to female fetuses.
+        4. Generate descriptive statistics.
+        5. Perform a patient-level split.
+        6. Generate exploratory plots for our datasheet.
     '''
 
     def __init__(self, config):
         '''
-            Constructor saves a copy of the configuration (read from configs/nipt_data.json).
+            We store a copy of the configuration dictionary,
+            which we retrieve from configs/nipt_data.json.
         '''
 
         self.__config=dict(config)
 
     def run(self):
         '''
-            run method does all the preparation and returns the summary dictionary.
+            We execute our complete NIPT data preparation pipeline
+            and return a dictionary summarising the dataset,
+            the generated splits and the exploratory plots.
         '''
 
         config=self.__config
 
-        #First i download the file if it is missing
+        # First, we download the dataset if it is not already available locally.
         csvPath=download_nipt_csv(config["csv_path"],config["url"])
 
-        #Now i load the table and keep the female fetuses (trisomy labels exist only for them)
+        # We load the dataset and select the records corresponding
+        # to female fetuses, since trisomy labels are available
+        # only for these records in our dataset.
         table=NIPTTable(csvPath,config["encoding"]).load()
         females=table.female_only()
 
         summary={"all_records":table.summary()["records"],
                  "female":females.summary()}
 
-        #I split the female records by patient
+        # We perform a patient-level split to prevent records
+        # belonging to the same patient from appearing in different sets.
         splitter=PatientSplitter(config["ratios"],config["seed"])
         splits=splitter.split(females.get_patient_ids(),females.get_labels().tolist())
 
-        #I count the records and the positives in each split
+        # We calculate the total number of records and the number
+        # of positive cases in each dataset split.
         labels=females.get_labels()
         summary["splits"]={}
 
@@ -57,7 +74,8 @@ class NIPTPreparation:
             summary["splits"][name]={"records":len(idx),
                                      "positives":int(labels[idx].sum())}
 
-        #Now i save the split, so every experiment uses the SAME split
+        # We save our dataset splits to ensure that all our experiments
+        # use the same training, validation and test records.
         os.makedirs(config["out_folder"],exist_ok=True)
 
         with open(os.path.join(config["out_folder"],"nipt_split.json"),"w") as f:
@@ -66,47 +84,65 @@ class NIPTPreparation:
         with open(os.path.join(config["out_folder"],"nipt_summary.json"),"w",encoding="utf-8") as f:
             json.dump(summary,f,indent=2,ensure_ascii=False)
 
-        #I draw the plots of the data sheet
+        # Finally, we generate the exploratory plots for our datasheet.
         explorer=NIPTExplorer(females,os.path.join(config["out_folder"],"plots"))
         summary["plots"]=explorer.plot_all()
 
         return summary
 
 
-#My 2nd class
+# Our ultrasound data preparation class
 
 class UltrasoundPreparation:
     '''
-        UltrasoundPreparation class runs the ultrasound data step from a configuration dictionary:
-        find the images -> check duplicates -> remove test images from the training pool
-        -> load the images as tensors (with a cache) -> split train / val -> plots.
+        We use this class to manage the complete preparation
+        of our ultrasound dataset based on a configuration dictionary.
+
+        Our preparation pipeline consists of the following steps:
+
+        1. Identify the images available in the dataset folders.
+        2. Identify duplicate images.
+        3. Remove duplicates and images shared with the test sets
+           from our training pool to prevent data leakage.
+        4. Load the images as PyTorch tensors and use a cache
+           to reduce loading time during subsequent executions.
+        5. Divide the training pool into training and validation sets.
+        6. Generate exploratory plots for our datasheet.
     '''
 
     def __init__(self, config):
         '''
-            Constructor saves a copy of the configuration (read from configs/ultrasound_data.json).
+            We store a copy of the configuration dictionary,
+            which we retrieve from configs/ultrasound_data.json.
         '''
 
         self.__config=dict(config)
 
     def run(self):
         '''
-            run method does all the preparation and returns the summary dictionary.
+            We execute our complete ultrasound data preparation
+            pipeline and return a dictionary summarising the dataset,
+            the training pool, the generated splits and the plots.
         '''
 
         config=self.__config
 
-        #First i find all the images of all the folders
+        # First, we scan all the specified dataset folders
+        # to identify the available ultrasound images.
         catalog=UltrasoundCatalog(config["root"],config["sources"]).scan()
         summary=catalog.summary()
 
-        #Now i keep the training images that are NOT also in a test set
+        # We remove duplicates and images that also appear in
+        # the test sets from our training pool to prevent data leakage.
+        # We record the number of images before and after this operation.
         trainPool=catalog.remove_leaks(config["train_sources"],config["test_sources"])
         before=len(catalog.get_records(config["train_sources"]))
         summary["train_pool"]={"images_before":before,
                                "images_after_removing_duplicates_and_leaks":len(trainPool)}
 
-        #I load the training pool as one tensor (the cache makes the next runs fast)
+        # We load the images in our training pool into a single tensor.
+        # We use a cache to reduce the loading time when running
+        # our subsequent experiments.
         print("Loading the training images...")
         images=UltrasoundImages(trainPool,config["image_size"],config["cache_path"]).load()
 
@@ -114,10 +150,14 @@ class UltrasoundPreparation:
         summary["train_pool"]["tensor_shape"]=list(x.shape)
         summary["train_pool"]["tensor_dtype"]=str(x.dtype)
 
-        #I split train / val by image (there is no patient identifier in this dataset)
+        # We divide our training pool into training and validation sets
+        # using image identifiers rather than patient identifiers,
+        # since patient identifiers are not available in this dataset.
         splitter=PatientSplitter(config["ratios"],config["seed"])
         splits=splitter.split(images.get_image_ids(),images.get_labels().tolist())
 
+        # We calculate the total number of images and the number
+        # of standard ultrasound views in each split.
         labels=images.get_labels()
         summary["splits"]={}
 
@@ -126,7 +166,8 @@ class UltrasoundPreparation:
             summary["splits"][name]={"images":len(idx),
                                      "standard":int(labels[idx].sum())}
 
-        #Now i save the split and the summary
+        # We save our dataset splits and summary statistics
+        # to maintain consistency across our experiments.
         os.makedirs(config["out_folder"],exist_ok=True)
 
         with open(os.path.join(config["out_folder"],"ultrasound_split.json"),"w") as f:
@@ -135,7 +176,8 @@ class UltrasoundPreparation:
         with open(os.path.join(config["out_folder"],"ultrasound_summary.json"),"w") as f:
             json.dump(summary,f,indent=2)
 
-        #I draw the plots of the data sheet
+        # Finally, we generate the exploratory ultrasound plots
+        # that we include in our datasheet.
         explorer=UltrasoundExplorer(summary,images,os.path.join(config["out_folder"],"plots"))
         summary["plots"]=explorer.plot_all()
 

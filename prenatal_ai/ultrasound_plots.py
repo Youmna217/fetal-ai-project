@@ -1,27 +1,39 @@
 # Authors : Youmna Chalak, Miryam Harajly
 
 # Step 2 : Plots of the ultrasound data (requirement C2: at least 3 plots or sample views)
+# We generate three plots and sample views to better understand
+# our images and satisfy requirement C2 of our project.
 
 import os
 
 import matplotlib
-matplotlib.use("Agg")          #I save the plots as files, i do not open windows
+matplotlib.use("Agg")          # We save our plots as files without opening graphical windows
 import matplotlib.pyplot as plt
 
 
-#My 1st class
+# Our ultrasound data exploration class
 
 class UltrasoundExplorer:
     '''
-        UltrasoundExplorer class draws the plots of the ultrasound data and saves them as PNG files.
+        We use this class to visually explore our ultrasound dataset
+        and generate the figures included in our datasheet.
+
+        We save all our generated figures as PNG files.
     '''
 
     def __init__(self, summary, images, out_folder):
         '''
-            Constructor saves what the plots need.
-            summary comes from UltrasoundCatalog.summary().
-            images is a loaded UltrasoundImages object (the training pool).
-            out_folder is where the PNG files are saved.
+            We initialize our explorer with the information
+            required to generate our plots.
+
+            The summary parameter contains the descriptive statistics
+            obtained from UltrasoundCatalog.summary().
+
+            The images parameter corresponds to a loaded
+            UltrasoundImages object containing our training pool.
+
+            The out_folder parameter specifies where we save
+            our generated PNG files.
         '''
 
         self.__summary=summary
@@ -32,7 +44,9 @@ class UltrasoundExplorer:
 
     def __save(self, filename):
         '''
-            __save private method saves the current figure and closes it.
+            We adjust the layout of the current figure,
+            save it in our output folder and close it
+            to release the associated resources.
         '''
 
         path=os.path.join(self.__out_folder,filename)
@@ -45,7 +59,12 @@ class UltrasoundExplorer:
 
     def plot_class_balance(self):
         '''
-            plot_class_balance method draws the number of standard and non-standard images in each folder.
+            We visualise the distribution of standard and
+            non-standard ultrasound views within each source folder.
+
+            This plot helps us understand the class distribution
+            and identify potential class imbalances across
+            the different sources of our dataset.
         '''
 
         perSource=self.__summary["per_source"]
@@ -54,7 +73,8 @@ class UltrasoundExplorer:
         standard=[perSource[s]["standard"] for s in sources]
         nonStandard=[perSource[s]["non_standard"] for s in sources]
 
-        #I draw two bars for each source, side by side
+        # We represent each source using two adjacent bars,
+        # allowing us to compare the number of images in both classes.
         positions=list(range(len(sources)))
 
         plt.figure(figsize=(7,4))
@@ -69,7 +89,15 @@ class UltrasoundExplorer:
 
     def plot_samples(self, per_class=4):
         '''
-            plot_samples method shows a few images of each class after resizing (what the network sees).
+            We display several ultrasound images from each class
+            after applying our padding and resizing procedure.
+
+            This allows us to inspect the visual differences
+            between standard and non-standard views and verify
+            the appearance of the preprocessed images provided
+            to our classification pipeline.
+
+            By default, we display four images per class.
         '''
 
         images=self.__images.get_images()                                     # (N, 1, S, S)
@@ -77,10 +105,12 @@ class UltrasoundExplorer:
 
         fig,axes=plt.subplots(2,per_class,figsize=(2.5*per_class,6.2))
 
-        #First row: standard (label 1), second row: non-standard (label 0)
+        # We organise our samples into two rows:
+        # the first row contains standard views (label 1),
+        # and the second row contains non-standard views (label 0).
         for row,(label,title) in enumerate([(1,"Standard"),(0,"Non-standard")]):
 
-            positions=(labels==label).nonzero().view(-1)[:per_class]          # first images of this class
+            positions=(labels==label).nonzero().view(-1)[:per_class]          # We select the first images of each class
 
             for col in range(per_class):
                 ax=axes[row][col]
@@ -97,8 +127,16 @@ class UltrasoundExplorer:
 
     def plot_original_sizes(self):
         '''
-            plot_original_sizes method shows the width and height of the images before resizing.
-            It explains why we must resize them all to the same size.
+            We analyse the original spatial dimensions of our
+            ultrasound images before applying preprocessing.
+
+            We represent the relationship between image width
+            and height using a scatter plot.
+
+            This visualisation highlights the variation in image
+            dimensions across our dataset and explains why we
+            resize all images to a common size before providing
+            them to our neural networks.
         '''
 
         sizes=self.__images.get_original_sizes()
@@ -116,7 +154,16 @@ class UltrasoundExplorer:
 
     def plot_all(self):
         '''
-            plot_all method draws the 3 plots and returns the list of the saved files.
+            We generate all three exploratory visualisations
+            for our ultrasound dataset:
+
+            - Class distribution across the source folders.
+            - Sample images after padding and resizing.
+            - Distribution of the original image dimensions.
+
+            We return a list containing the paths of our saved
+            figures so that we can include them in our datasheet
+            and project report.
         '''
 
         resultR=[self.plot_class_balance(),

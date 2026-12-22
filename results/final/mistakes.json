@@ -1,0 +1,67 @@
+[
+  {
+    "image": "internal_test/Non-standard/1607.png",
+    "true": "non-standard",
+    "prob_standard": 0.58
+  },
+  {
+    "image": "internal_test/Non-standard/1615.png",
+    "true": "non-standard",
+    "prob_standard": 0.972
+  },
+  {
+    "image": "internal_test/Non-standard/1628.png",
+    "true": "non-standard",
+    "prob_standard": 0.786
+  },
+  {
+    "image": "internal_test/Non-standard/1632.png",
+    "true": "non-standard",
+    "prob_standard": 0.894
+  },
+  {
+    "image": "internal_test/Non-standard/1643.png",
+    "true": "non-standard",
+    "prob_standard": 0.692
+  },
+  {
+    "image": "internal_test/Non-standard/1647.png",
+    "true": "non-standard",
+    "prob_standard": 0.732
+  },
+  {
+    "image": "internal_test/Non-standard/1651.png",
+    "true": "non-standard",
+    "prob_standard": 0.747
+  },
+  {
+    "image": "internal_test/Standard/1573.png",
+    "true": "standard",
+    "prob_standard": 0.338
+  },
+  {
+    "image": "internal_test/Standard/1575.png",
+    "true": "standard",
+    "prob_standard": 0.214
+  },
+  {
+    "image": "internal_test/Standard/1588.png",
+    "true": "standard",
+    "prob_standard": 0.0
+  },
+  {
+    "image": "internal_test/Standard/1593.png",
+    "true": "standard",
+    "prob_standard": 0.201
+  },
+  {
+    "image": "internal_test/Standard/1594.png",
+    "true": "standard",
+    "prob_standard": 0.007
+  },
+  {
+    "image": "internal_test/Standard/1598.png",
+    "true": "standard",
+    "prob_standard": 0.009
+  }
+]

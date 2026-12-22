@@ -1,74 +1,132 @@
 """
-Patient-level train / validation / test split.
+Patient-level training, validation and test splitting.
 
 Authors: Youmna Chalak, Miryam Harajly
 Project: Trisomy screening (NIPT) and ultrasound view classification
 
-Why a patient-level split?
-One woman can have several NIPT records (several blood tests). If her records
-were in both the training set and the test set, the model would "already know"
-her at test time and the test result would look better than it really is.
-So we split the PATIENTS, and each patient brings all her records with her.
+Why do we use a patient-level split?
 
-The same class works for the ultrasound images: give it a scan or patient
-identifier for each image instead of the "Pregnant Woman Code".
+In our NIPT dataset, a woman may have several records corresponding
+to different blood tests. If we allowed records from the same patient
+to appear in both the training and test sets, our model could benefit
+from information about a patient it has already encountered during
+training. This could lead to overly optimistic evaluation results.
+
+To prevent this type of data leakage, we split our dataset at the
+patient level rather than the record level. We ensure that all records
+belonging to the same patient are assigned to the same split.
+
+We also design this class to be reusable for our ultrasound dataset.
+Instead of providing the "Pregnant Woman Code", we can provide
+an image, scan or patient identifier, depending on the available
+information in the dataset.
 """
 import random
 
 
-class PatientSplitter:
-    """Splits records into named splits (for example train / val / test).
+# Our patient-level dataset splitting class
 
-    - All records of one patient go to the same split (dictionary grouping).
-    - Positive and negative patients are split separately (stratified), so that
-      every split receives some of the rare positive (trisomy) cases.
-    - Sets are used to check that no patient is in two splits.
+class PatientSplitter:
+    """
+    We use this class to divide our dataset into named splits,
+    such as training, validation and test sets.
+
+    Our splitting procedure follows three main principles:
+
+    - We group all records belonging to the same patient using
+      a dictionary and assign them to the same split.
+
+    - We separate positive and negative patients before splitting
+      them to preserve the class distribution as much as possible,
+      particularly because positive trisomy cases are rare.
+
+    - We use sets to verify that no patient appears in more
+      than one split.
     """
 
     def __init__(self, ratios, seed):
-        """ratios: dict such as {"train": 0.7, "val": 0.15, "test": 0.15}
-        seed:   int, fixes the random shuffle so the split can be repeated."""
+        """
+        We initialize our splitting procedure using the desired
+        proportions and a random seed.
+
+        The ratios parameter is a dictionary specifying the
+        proportion assigned to each split, for example:
+        {"train": 0.7, "val": 0.15, "test": 0.15}.
+
+        We use a fixed random seed to ensure that our splitting
+        procedure is reproducible across different executions.
+        """
         if abs(sum(ratios.values()) - 1.0) > 1e-6:
             raise ValueError(f"The ratios must add up to 1, got {ratios}")
-        self.__ratios = dict(ratios)     # private copy, so the caller cannot change it
+        self.__ratios = dict(ratios)     # We store a private copy to protect our configuration
         self.__seed = seed
-        self.__patients_per_split = {}   # filled by split(): {"train": set of patient ids, ...}
+        self.__patients_per_split = {}   # We store the patient identifiers assigned to each split
 
-    # ------------------------------------------------------------------ public
+    # ------------------------------------------------------------------ Public methods
+
     def split(self, patient_ids, labels):
-        """patient_ids: list of str, one per record
-        labels:      list of int (0 or 1), one per record
-        Returns a dict: split name -> sorted list of record indices."""
+        """
+        We divide our records into the specified dataset splits
+        while preserving patient-level separation.
+
+        The patient_ids parameter contains one patient identifier
+        per record.
+
+        The labels parameter contains one binary label (0 or 1)
+        per record.
+
+        We return a dictionary associating each split name with
+        a sorted list of its corresponding record indices.
+        """
         if len(patient_ids) != len(labels):
             raise ValueError("patient_ids and labels must have the same length")
 
-        groups = self.__group_by_patient(patient_ids)            # {patient: [record indices]}
+        groups = self.__group_by_patient(patient_ids)            # We associate each patient with her record indices
         positive, negative = self.__positive_and_negative(groups, labels)
 
-        rng = random.Random(self.__seed)                         # own generator: nothing else can change it
-        assigned = {name: set() for name in self.__ratios}       # {split name: set of patients}
-        for patients in (positive, negative):                    # stratified: each group split on its own
+        rng = random.Random(self.__seed)                         # We use an independent random generator for reproducibility
+        assigned = {name: set() for name in self.__ratios}       # We initialize a set of patients for each split
+        for patients in (positive, negative):                    # We split positive and negative patients separately
             rng.shuffle(patients)
             self.__cut(patients, assigned)
 
         self.__check_no_overlap(assigned)
         self.__patients_per_split = assigned
 
-        # Go back from patients to record indices
+        # We retrieve the original record indices associated
+        # with the patients assigned to each split.
         return {name: sorted(i for p in pats for i in groups[p])
                 for name, pats in assigned.items()}
 
     def get_patients_per_split(self):
-        """Getter: returns a COPY, so the caller cannot change the stored split."""
+        """
+        We return a copy of the patient identifiers assigned
+        to each split.
+
+        By returning a copy, we prevent external modifications
+        from affecting our stored splitting results.
+        """
         return {name: set(pats) for name, pats in self.__patients_per_split.items()}
 
     def get_ratios(self):
+        """
+        We return a copy of the proportions used to divide
+        our dataset into the different splits.
+        """
         return dict(self.__ratios)
 
-    # ----------------------------------------------------------------- private
+    # ----------------------------------------------------------------- Private methods
+
     @staticmethod
     def __group_by_patient(patient_ids):
-        """Dictionary: patient id -> list of the positions of her records."""
+        """
+        We group the records according to their patient identifiers
+        using a dictionary.
+
+        Each key represents a patient identifier, and its
+        corresponding value contains the indices of all records
+        belonging to that patient.
+        """
         groups = {}
         for i, pid in enumerate(patient_ids):
             if pid not in groups:
@@ -78,17 +136,32 @@ class PatientSplitter:
 
     @staticmethod
     def __positive_and_negative(groups, labels):
-        """A patient is positive if at least one of her records is positive.
-        Lists are sorted first, so the shuffle gives the same result every run
-        (the order of a dict or a set must never decide the split)."""
+        """
+        We consider a patient positive if at least one of her
+        records has a positive classification label.
+
+        We separate our patients into positive and negative groups
+        to perform stratified splitting and preserve the class
+        distribution as much as possible.
+
+        We sort both groups before shuffling them to ensure that
+        the results remain reproducible and do not depend on
+        the ordering of dictionaries or sets.
+        """
         positive = sorted(p for p, idx in groups.items() if any(labels[i] == 1 for i in idx))
         positive_set = set(positive)
         negative = sorted(p for p in groups if p not in positive_set)
         return positive, negative
 
     def __cut(self, patients, assigned):
-        """Cut a shuffled list of patients into consecutive parts, one per split.
-        The last split takes what is left, so no patient is lost by rounding."""
+        """
+        We divide a shuffled list of patients into consecutive
+        groups according to the proportions specified in our
+        configuration.
+
+        We assign all remaining patients to the final split
+        to ensure that no patient is lost due to rounding.
+        """
         names = list(self.__ratios)
         start = 0
         for k, name in enumerate(names):
@@ -101,7 +174,16 @@ class PatientSplitter:
 
     @staticmethod
     def __check_no_overlap(assigned):
-        """Sets: the intersection of any two splits must be empty."""
+        """
+        We verify that our dataset splits are mutually exclusive
+        at the patient level.
+
+        We compute the intersection between every pair of splits
+        using sets. Each intersection must be empty.
+
+        If we identify a patient appearing in more than one split,
+        we raise an error to prevent data leakage in our experiments.
+        """
         names = list(assigned)
         for a in range(len(names)):
             for b in range(a + 1, len(names)):

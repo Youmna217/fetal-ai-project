@@ -1,7 +1,7 @@
-# Authors : Youmna Chalak, Miryam Harajly
-# E-mails : youmna.chalak@net.usj.edu.lb , miryam.harajly@net.usj.edu.lb
 
-# Step 2 : Importing the ultrasound images (Dataset for Fetus Framework, Mendeley, CC BY 4.0)
+# Step 2: Loading and preparing our ultrasound images.
+# We use the Dataset for Fetus Framework, available on Mendeley
+# under the CC BY 4.0 licence.
 
 import hashlib
 import os
@@ -13,22 +13,27 @@ from torch.utils.data import Dataset
 from torchvision.io import ImageReadMode, decode_image
 
 
-#The folder name is the label: 1 = standard view, 0 = non-standard view
+# We assign binary labels according to the class folder names:
+# 1 represents a standard view and 0 represents a non-standard view.
 CLASS_FOLDERS={"Non-standard":0,"Standard":1}
 
-#The image types we accept
+# We define the image file formats supported by our pipeline.
 IMAGE_EXTENSIONS={".png",".jpg",".jpeg",".bmp"}
 
 
-#My 1st function
+# Computing file fingerprints to identify duplicates
 
 def file_hash(path):
     '''
-        file_hash function returns the MD5 fingerprint of a file.
-        Two files with the same fingerprint have exactly the same content (duplicates).
+        We compute the MD5 fingerprint of a file to identify
+        duplicate images in our dataset.
+
+        We use matching fingerprints to detect files that
+        contain identical content.
     '''
 
-    #I read the file in blocks so a big file does not fill the memory
+    # We read the file in blocks to avoid loading large files
+    # entirely into memory.
     md5=hashlib.md5()
 
     with open(path,"rb") as f:
@@ -43,19 +48,30 @@ def file_hash(path):
     return resultR
 
 
-#My 2nd function
+# Loading and resizing our ultrasound images
 
 def load_square_image(path, size):
     '''
-        load_square_image function reads one image and returns a uint8 tensor of shape (1, size, size).
-        The image is converted to grayscale (ultrasound images are gray).
-        It is first padded with black to a square, so the fetus is not stretched, then resized.
-        It also returns the original (height, width).
+        We load an ultrasound image and return it as a uint8
+        tensor of shape (1, size, size).
+
+        Since our ultrasound images are grayscale, we use
+        a single image channel.
+
+        Before resizing, we apply black padding to obtain
+        a square image while preserving its original aspect ratio.
+        This allows us to avoid distorting the fetal structures.
+
+        We also return the original height and width of the image
+        for our exploratory data analysis.
     '''
 
-    #First i read the file as bytes and decode it as a gray image
+    # First, we read the image file as bytes and decode it
+    # as a grayscale image.
     data=torch.frombuffer(bytearray(open(path,"rb").read()),dtype=torch.uint8)
-    #(torchvision warns that its image reader will move to another library one day: it still works)
+
+    # We suppress the deprecation warning related to the
+    # torchvision image reader.
     with warnings.catch_warnings():
         warnings.simplefilter("ignore",DeprecationWarning)
         image=decode_image(data,mode=ImageReadMode.GRAY)                    # (1, H, W) uint8
@@ -63,14 +79,17 @@ def load_square_image(path, size):
     height=image.shape[1]
     width=image.shape[2]
 
-    #Now i pad the short side with black pixels to get a square
+    # We apply black padding to the shorter spatial dimension
+    # to obtain a square image without stretching its content.
     side=max(height,width)
     padTop=(side-height)//2
     padLeft=(side-width)//2
 
     square=F.pad(image,(padLeft,side-width-padLeft,padTop,side-height-padTop))   # (1, S, S)
 
-    #I resize with a tensor operation (interpolate needs a batch and float values)
+    # We resize our image using tensor operations.
+    # We temporarily add a batch dimension and convert the
+    # pixel values to floating-point numbers for interpolation.
     x=square.float()[None]                                                  # (1, 1, S, S)
     x=F.interpolate(x,size=(size,size),mode="bilinear",antialias=True,align_corners=False)
     resultR=x[0].round().clamp(0,255).to(torch.uint8)                       # (1, size, size)
@@ -78,44 +97,66 @@ def load_square_image(path, size):
     return resultR,(height,width)
 
 
-#My 1st class
+# Our ultrasound image catalog
 
 class UltrasoundCatalog:
     '''
-        UltrasoundCatalog class finds all the images in the dataset folders and remembers
-        their path, their label and the folder they come from (source).
-        It also finds duplicated files with a dictionary of fingerprints.
+        We use this class to identify and organise all ultrasound
+        images available in our dataset folders.
+
+        For each image, we store its file path, classification
+        label, source folder, unique identifier and MD5 fingerprint.
+
+        We also use a dictionary of fingerprints to identify
+        duplicate images and prevent data leakage between our
+        training and test sets.
     '''
 
     def __init__(self, root, sources):
         '''
-            Constructor saves the dataset folder and the sources to read.
-            root is the folder data/ultrasound.
-            sources is a dictionary: short name -> folder name,
-            for example {"set1":"Set1-Training&Validation Sets CNN", "internal_test":"Internal Test Set"}.
+            We initialize our catalog with the dataset root folder
+            and the different sources that we want to explore.
+
+            The root parameter corresponds to the data/ultrasound folder.
+
+            The sources parameter is a dictionary associating
+            each shortened source name with its original folder name.
+
+            For example:
+            {"set1":"Set1-Training&Validation Sets CNN",
+             "internal_test":"Internal Test Set"}.
         '''
 
         self.__root=root
         self.__sources=dict(sources)
 
-        #The list of images is empty until scan() is called
+        # We initialize our list of image records as empty
+        # until the scan() method is called.
         self.__records=[]
 
     def scan(self):
         '''
-            scan method visits every source folder and every class folder and saves one record per image.
-            It returns self, so i can write UltrasoundCatalog(root, sources).scan()
+            We explore each source folder and its corresponding
+            class folders to create one record per ultrasound image.
+
+            We return self so that we can directly initialize
+            and scan our catalog using:
+
+            UltrasoundCatalog(root, sources).scan()
         '''
 
         records=[]
 
-        #I want to visit each source folder
+        # We iterate through all the sources specified
+        # in our configuration.
         for source in self.__sources:
 
             sourceFolder=os.path.join(self.__root,self.__sources[source])
             assert os.path.isdir(sourceFolder), f"Missing folder: {sourceFolder}"
 
-            #Now i visit each class folder inside it (a missing class is allowed: Set1 has only Standard)
+            # We explore the class folders within each source.
+            # We allow a class folder to be missing because
+            # some sources, such as Set1, contain only standard views.
             for className in CLASS_FOLDERS:
 
                 classFolder=os.path.join(sourceFolder,className)
@@ -123,7 +164,8 @@ class UltrasoundCatalog:
                 if not os.path.isdir(classFolder):
                     continue
 
-                #I sort the names so the order is the same on every computer
+                # We sort the file names to maintain a consistent
+                # ordering across different computers and executions.
                 for name in sorted(os.listdir(classFolder)):
 
                     extension=os.path.splitext(name)[1].lower()
@@ -142,8 +184,12 @@ class UltrasoundCatalog:
 
     def get_records(self, sources=None):
         '''
-            get_records method returns a copy of the records, only for the chosen sources.
-            sources is a list of short names, or None for all of them.
+            We return a copy of the image records associated
+            with the selected dataset sources.
+
+            The sources parameter contains a list of shortened
+            source names. If no sources are specified, we return
+            all the records in our catalog.
         '''
 
         resultR=[]
@@ -156,35 +202,47 @@ class UltrasoundCatalog:
 
     def find_duplicates(self):
         '''
-            find_duplicates method groups the images that have exactly the same content.
-            It returns a list of groups, each group is a list of image_id.
+            We identify duplicate images by grouping records
+            that share the same MD5 fingerprint.
+
+            We return a list of duplicate groups, where each
+            group contains the identifiers of the corresponding images.
         '''
 
-        #First i group the images by fingerprint with a dictionary
+        # First, we group the image identifiers according
+        # to their fingerprints using a dictionary.
         groups={}
 
         for r in self.__records:
             groups.setdefault(r["hash"],[]).append(r["image_id"])
 
-        #Now i keep only the fingerprints that appear more than once
+        # We retain only the groups containing more than one image.
         resultR=[ids for ids in groups.values() if len(ids)>1]
 
         return resultR
 
     def remove_leaks(self, train_sources, test_sources):
         '''
-            remove_leaks method returns the training records WITHOUT the images that also appear
-            in a test set (same file content). Otherwise the model would see test images while training.
-            It also removes repeated copies inside the training sources (keeps the first one).
+            We remove images from our training pool when their
+            fingerprints match those of images in our test sets.
+
+            This step prevents the model from encountering
+            identical test images during training, which could
+            lead to overly optimistic evaluation results.
+
+            We also remove duplicate copies within our training
+            sources by retaining only the first occurrence
+            of each fingerprint.
         '''
 
-        #First i collect the fingerprints of all the test images in a set
+        # We collect the fingerprints of all test images in a set.
         testHashes=set()
 
         for r in self.get_records(test_sources):
             testHashes.add(r["hash"])
 
-        #Now i keep each training image once, and only if it is not in a test set
+        # We retain each training image only once and exclude
+        # images whose fingerprints are already present in a test set.
         seen=set()
         resultR=[]
 
@@ -198,7 +256,12 @@ class UltrasoundCatalog:
 
     def summary(self):
         '''
-            summary method returns the number of images of each class in each source (for the data sheet).
+            We generate descriptive statistics for our ultrasound
+            dataset to include in our datasheet.
+
+            We report the total number of images, the number of
+            standard and non-standard views in each source,
+            and the number of identified duplicate groups.
         '''
 
         countsNb={}
@@ -219,20 +282,37 @@ class UltrasoundCatalog:
         return resultR
 
 
-#My 2nd class
+# Our ultrasound image loading and caching class
 
 class UltrasoundImages:
     '''
-        UltrasoundImages class loads a list of records into ONE uint8 tensor of shape (N, 1, size, size).
-        Loading 1,700 images takes time, so the tensor is saved in a cache file and reused next time.
+        We use this class to load a collection of ultrasound
+        images into a single uint8 PyTorch tensor of shape
+        (N, 1, size, size).
+
+        Since loading and resizing approximately 1,700 images
+        can be time-consuming, we save the processed tensors
+        in a cache file.
+
+        This allows us to reuse the prepared images during
+        subsequent experiments without repeating the entire
+        loading and resizing procedure.
     '''
 
     def __init__(self, records, size, cache_path=None):
         '''
-            Constructor saves the records, the image size and the cache file.
-            records comes from UltrasoundCatalog.
-            size is the side of the square images (for example 224 for ResNet).
-            cache_path is a .pt file, or None for no cache.
+            We initialize our image loader with the image records,
+            the target image size and an optional cache file path.
+
+            The records parameter contains the image information
+            retrieved from our UltrasoundCatalog.
+
+            The size parameter specifies the spatial dimensions
+            of our square images, for example 224 for ResNet.
+
+            The cache_path parameter specifies the .pt file
+            where we store our processed data. If it is None,
+            we do not use a cache.
         '''
 
         self.__records=[dict(r) for r in records]
@@ -241,16 +321,24 @@ class UltrasoundImages:
 
         self.__images=None              # (N, 1, size, size) uint8
         self.__labels=None              # (N,) int64
-        self.__original_sizes=[]        # list of (height, width)
+        self.__original_sizes=[]        # We store the original (height, width) of each image
 
     def load(self):
         '''
-            load method reads all the images (or the cache) and returns self.
+            We load all the ultrasound images and their labels.
+
+            When a matching cache is available, we retrieve
+            the previously processed tensors instead of
+            loading and resizing every image again.
+
+            We return self after completing the loading procedure.
         '''
 
         ids=[r["image_id"] for r in self.__records]
 
-        #First i try the cache: it is valid only if it contains the same images with the same size
+        # We first check whether a cache file is available.
+        # We reuse it only when its image identifiers and
+        # target image size match our current configuration.
         if self.__cache_path is not None and os.path.exists(self.__cache_path):
             cache=torch.load(self.__cache_path)
 
@@ -260,7 +348,8 @@ class UltrasoundImages:
                 self.__original_sizes=cache["original_sizes"]
                 return self
 
-        #Now i read every image
+        # If we cannot reuse the cache, we load and resize
+        # each ultrasound image individually.
         images=[]
         sizes=[]
 
@@ -276,7 +365,8 @@ class UltrasoundImages:
         self.__labels=torch.tensor([r["label"] for r in self.__records],dtype=torch.int64)   # (N,)
         self.__original_sizes=sizes
 
-        #I save the cache for next time
+        # We save the processed images, labels, identifiers
+        # and original dimensions for our subsequent experiments.
         if self.__cache_path is not None:
             os.makedirs(os.path.dirname(self.__cache_path) or ".",exist_ok=True)
             torch.save({"image_ids":ids,"size":self.__size,"images":self.__images,
@@ -286,14 +376,16 @@ class UltrasoundImages:
 
     def __check_loaded(self):
         '''
-            __check_loaded private method stops the program if load() was not called.
+            We verify that our images have been loaded before
+            allowing access to the corresponding tensors.
         '''
 
         assert self.__images is not None, "Call load() first"
 
     def get_images(self):
         '''
-            get_images method returns a copy of the images, shape (N, 1, size, size), dtype uint8.
+            We return a copy of our ultrasound image tensor
+            with shape (N, 1, size, size) and data type uint8.
         '''
 
         self.__check_loaded()
@@ -302,7 +394,8 @@ class UltrasoundImages:
 
     def get_labels(self):
         '''
-            get_labels method returns a copy of the labels, shape (N,), dtype int64.
+            We return a copy of our classification labels
+            as a tensor of shape (N,) and data type int64.
         '''
 
         self.__check_loaded()
@@ -311,35 +404,54 @@ class UltrasoundImages:
 
     def get_image_ids(self):
         '''
-            get_image_ids method returns the list of image names, one per image.
+            We return the list of unique image identifiers,
+            with one identifier corresponding to each image.
         '''
 
         return [r["image_id"] for r in self.__records]
 
     def get_original_sizes(self):
         '''
-            get_original_sizes method returns a copy of the list of (height, width) before resizing.
+            We return a copy of the original image dimensions
+            before applying padding and resizing.
+
+            Each element contains the original height and width
+            of the corresponding ultrasound image.
         '''
 
         return self.__original_sizes[:]
 
 
-#My 3rd class
+# Our custom PyTorch dataset for ultrasound images
 
 class UltrasoundDataset(Dataset):
     '''
-        UltrasoundDataset class is our own PyTorch Dataset for the images of one split.
-        It converts the uint8 images to float values in [0, 1] and can apply a transform
-        (an augmentation during training, or a Degradation during the robustness tests).
+        We implement our own PyTorch Dataset to manage the
+        ultrasound images belonging to a particular dataset split.
+
+        We convert the original uint8 pixel values into
+        floating-point values within the interval [0, 1].
+
+        We also support an optional transformation function,
+        which allows us to apply data augmentation during
+        training or image degradations during our robustness tests.
     '''
 
     def __init__(self, images, labels, indices, transform=None):
         '''
-            Constructor keeps only the images of one split.
-            images is a uint8 tensor of shape (N, 1, H, W).
-            labels is a tensor of shape (N,).
-            indices contains the positions of the images of this split.
-            transform is a function applied to one image (1, H, W), or None.
+            We initialize our dataset using only the images
+            and labels belonging to the selected split.
+
+            The images parameter is a uint8 tensor of
+            shape (N, 1, H, W).
+
+            The labels parameter is a tensor of shape (N,).
+
+            The indices parameter contains the positions of
+            the images assigned to this dataset split.
+
+            The transform parameter specifies an optional
+            transformation applied to each retrieved image.
         '''
 
         assert images.ndim==4, f"images must be (N, C, H, W), got {tuple(images.shape)}"
@@ -353,27 +465,37 @@ class UltrasoundDataset(Dataset):
 
     def __len__(self):
         '''
-            __len__ method returns the number of images in this split.
+            We return the total number of ultrasound images
+            belonging to the selected dataset split.
         '''
 
         return self.__labels.shape[0]
 
     def __getitem__(self, i):
         '''
-            __getitem__ method returns image i as float32 in [0, 1] and its label.
+            We retrieve the ultrasound image at index i
+            and its corresponding classification label.
+
+            We convert the image into float32 values within
+            the interval [0, 1] and apply the optional
+            transformation when provided.
         '''
 
         image=self.__images[i].float()/255.0                                   # (1, H, W)
 
         if self.__transform is not None:
-            #The degradations work on batches (N, C, H, W), so i add and remove the batch dimension
+            # Our degradation functions operate on batches
+            # of shape (N, C, H, W).
+            # We temporarily add a batch dimension before
+            # applying the transformation and remove it afterwards.
             image=self.__transform(image[None])[0]                             # (1, H, W)
 
         return image,self.__labels[i]
 
     def get_labels(self):
         '''
-            get_labels method returns a copy of the labels of this split.
+            We return a copy of all classification labels
+            belonging to the selected dataset split.
         '''
 
         return self.__labels.clone()

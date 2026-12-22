@@ -1,0 +1,12 @@
+{
+  "task": "demo",
+  "train_folder": "results/train_cnn",
+  "models": [
+    "resnet18_aug",
+    "resnet18",
+    "small_cnn_aug",
+    "small_cnn"
+  ],
+  "seed": 0,
+  "image_size": 224
+}

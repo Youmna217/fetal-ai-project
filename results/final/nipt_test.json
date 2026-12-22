@@ -1,0 +1,93 @@
+{
+  "rows": [
+    {
+      "model": "z-score rule (Z>=3)",
+      "seed": 0,
+      "balanced_accuracy": 0.4337349534034729,
+      "auc": 0.4337349534034729
+    },
+    {
+      "model": "z-score rule (Z>=3)",
+      "seed": 1,
+      "balanced_accuracy": 0.4337349534034729,
+      "auc": 0.4337349534034729
+    },
+    {
+      "model": "z-score rule (Z>=3)",
+      "seed": 2,
+      "balanced_accuracy": 0.4337349534034729,
+      "auc": 0.4337349534034729
+    },
+    {
+      "model": "k-NN k=15",
+      "seed": 0,
+      "balanced_accuracy": 0.7125645875930786,
+      "auc": 0.716006875038147
+    },
+    {
+      "model": "k-NN k=15",
+      "seed": 1,
+      "balanced_accuracy": 0.7125645875930786,
+      "auc": 0.716006875038147
+    },
+    {
+      "model": "k-NN k=15",
+      "seed": 2,
+      "balanced_accuracy": 0.7125645875930786,
+      "auc": 0.716006875038147
+    },
+    {
+      "model": "logistic regression",
+      "seed": 0,
+      "balanced_accuracy": 0.6824440956115723,
+      "auc": 0.7865749001502991
+    },
+    {
+      "model": "logistic regression",
+      "seed": 1,
+      "balanced_accuracy": 0.6884681582450867,
+      "auc": 0.7951807379722595
+    },
+    {
+      "model": "logistic regression",
+      "seed": 2,
+      "balanced_accuracy": 0.6884681582450867,
+      "auc": 0.7969018816947937
+    }
+  ],
+  "table": [
+    {
+      "model": "z-score rule (Z>=3)",
+      "balanced_accuracy": [
+        0.4337349832057953,
+        2.9802322387695312e-08
+      ],
+      "auc": [
+        0.4337349832057953,
+        2.9802322387695312e-08
+      ]
+    },
+    {
+      "model": "k-NN k=15",
+      "balanced_accuracy": [
+        0.7125646471977234,
+        5.960464477539063e-08
+      ],
+      "auc": [
+        0.7160069346427917,
+        5.960464477539063e-08
+      ]
+    },
+    {
+      "model": "logistic regression",
+      "balanced_accuracy": [
+        0.6864601969718933,
+        0.0028397704008966684
+      ],
+      "auc": [
+        0.7928858399391174,
+        0.004517488647252321
+      ]
+    }
+  ]
+}

@@ -1,7 +1,8 @@
-# Authors : Youmna Chalak, Miryam Harajly
-
-# Step 3 : Our own training loop (zero_grad, backward, step), validation at every epoch,
-#          best checkpoint saved, early stopping
+# Step 3: Implementation of our own training loop.
+# We explicitly implement the main training operations introduced
+# in our course: zero_grad(), backward() and step().
+# We also perform validation after each epoch, save the best
+# model checkpoint and implement early stopping.
 
 import copy
 import os
@@ -13,17 +14,24 @@ from torch.utils.data import Dataset
 from prenatal_ai.evaluation import Evaluator
 
 
-#My 1st class
+# Our custom tensor-based dataset
 
 class TensorPairDataset(Dataset):
     '''
-        TensorPairDataset class is a small Dataset that gives (x[i], y[i]) from two tensors.
-        It is used for the tables and the small images of the baselines.
+        We implement a simple PyTorch Dataset that allows us
+        to retrieve input-label pairs (x[i], y[i]) from two tensors.
+
+        We use this dataset for our tabular data and the small
+        images used in our baseline experiments.
     '''
 
     def __init__(self, x, y):
         '''
-            Constructor saves the inputs (N, ...) and the labels (N,).
+            We initialize our dataset by storing the input tensor
+            of shape (N, ...) and the corresponding labels
+            of shape (N,).
+
+            We ensure that each input sample has exactly one label.
         '''
 
         assert x.shape[0]==y.shape[0], "One label per sample"
@@ -38,27 +46,56 @@ class TensorPairDataset(Dataset):
         return self.__x[i],self.__y[i]
 
 
-#My 2nd class
+# Our neural network training class
 
 class Trainer:
     '''
-        Trainer class trains a PyTorch network for binary classification.
-        At every epoch it trains on all the batches, then measures the validation loss.
-        It keeps the weights of the best epoch (lowest validation loss) and stops early
-        when the validation loss does not improve for "patience" epochs.
+        We implement our own training procedure for PyTorch
+        neural networks performing binary classification.
+
+        During each epoch, we train our network on all training
+        batches and then evaluate its performance on the
+        validation set.
+
+        We retain the model weights corresponding to the lowest
+        validation loss observed during training.
+
+        We also implement early stopping to terminate training
+        when the validation loss does not improve for a specified
+        number of consecutive epochs, defined by patience.
     '''
 
     def __init__(self, network, loss_function, optimizer, epochs, patience,
                  checkpoint_path=None, augment=None, device="cpu", verbose=False):
         '''
-            Constructor saves the training settings.
-            network is an nn.Module that returns one logit per sample, shape (N,).
-            loss_function is for example nn.BCEWithLogitsLoss.
-            optimizer is for example torch.optim.Adam(network.parameters()).
-            epochs is the maximum number of epochs, patience the early-stopping patience.
-            checkpoint_path is a .pt file for the best weights (or None).
-            augment is a function applied to each training batch (or None).
-            verbose=True prints one line per epoch (useful for the long CNN trainings).
+            We initialize our trainer with the parameters required
+            to control the training and validation procedures.
+
+            - network: our PyTorch nn.Module, which returns one
+              logit per sample with shape (N,).
+
+            - loss_function: the loss function used to evaluate
+              our predictions, such as nn.BCEWithLogitsLoss.
+
+            - optimizer: the optimisation algorithm used to update
+              our network parameters, such as torch.optim.Adam.
+
+            - epochs: the maximum number of training epochs.
+
+            - patience: the number of consecutive epochs without
+              improvement allowed before we stop training.
+
+            - checkpoint_path: the path of the .pt file where we
+              save our best model weights, or None.
+
+            - augment: an optional augmentation function that we
+              apply exclusively to our training batches.
+
+            - device: the device on which we perform our computations.
+
+            - verbose: when enabled, we display the training results
+              after each epoch, which is particularly useful during
+              our longer CNN training experiments.
         '''
 
         self.__network=network.to(device)
@@ -71,12 +108,21 @@ class Trainer:
         self.__device=device
         self.__verbose=verbose
 
-        #One dictionary per epoch: {"epoch", "train_loss", "val_loss", "val_balanced_accuracy"}
+        # We store the results of each epoch in a dictionary containing
+        # the epoch number, training loss, validation loss and
+        # validation balanced accuracy.
         self.__history=[]
 
     def fit(self, train_loader, val_loader):
         '''
-            fit method runs the training loop and returns the history (list of dictionaries).
+            We execute our complete training and validation procedure.
+
+            Throughout training, we monitor the validation loss,
+            retain the best model weights and apply early stopping
+            when necessary.
+
+            At the end, we return our training history as a list
+            of dictionaries containing the results of each epoch.
         '''
 
         bestLoss=float("inf")
@@ -88,10 +134,11 @@ class Trainer:
 
             start=time.time()
 
-            #First i train on every batch
+            # First, we train our network on every training batch.
             trainLoss=self.__train_one_epoch(train_loader)
 
-            #Now i measure the validation loss and balanced accuracy
+            # We then evaluate the validation loss and balanced accuracy
+            # to monitor our model's performance on the validation set.
             valLoss,valBacc=self.__validate(val_loader)
 
             self.__history.append({"epoch":epoch,"train_loss":trainLoss,
@@ -102,7 +149,9 @@ class Trainer:
                       f"val loss {valLoss:.3f}  val balanced acc {valBacc:.3f}  ({time.time()-start:.0f} s)",
                       flush=True)
 
-            #I keep the best weights (lowest validation loss)
+            # Whenever the validation loss improves, we retain
+            # the corresponding model weights and save a checkpoint.
+            # We also reset our early-stopping counter.
             if valLoss<bestLoss:
                 bestLoss=valLoss
                 bestWeights=copy.deepcopy(self.__network.state_dict())
@@ -111,19 +160,28 @@ class Trainer:
             else:
                 waitNb=waitNb+1
 
-                #Early stopping: no improvement for "patience" epochs
+                # We stop training when the validation loss has not
+                # improved for the specified number of consecutive epochs.
                 if waitNb>=self.__patience:
                     break
 
-        #At the end, the network gets back the best weights
+        # At the end of training, we restore the model weights
+        # corresponding to the lowest observed validation loss,
+        # rather than keeping the weights of the final epoch.
         self.__network.load_state_dict(bestWeights)
 
         return self.get_history()
 
     def __train_one_epoch(self, loader):
         '''
-            __train_one_epoch private method does one pass on the training data.
-            It returns the mean training loss.
+            We perform one complete pass through our training dataset.
+
+            For each batch, we compute the predictions and loss,
+            calculate the gradients through backpropagation and
+            update our network parameters.
+
+            We return the average training loss across all samples
+            processed during the epoch.
         '''
 
         self.__network.train()
@@ -135,11 +193,17 @@ class Trainer:
             x=x.to(self.__device)
             y=y.to(self.__device).float()
 
-            #Augmentation is only used during training
+            # We apply data augmentation exclusively during training
+            # when an augmentation function has been provided.
             if self.__augment is not None:
                 x=self.__augment(x)
 
-            #The 3 steps of the course: zero_grad, backward, step
+            # We explicitly implement the three main training operations
+            # introduced in our course:
+            #
+            # 1. zero_grad(): reset the previously accumulated gradients.
+            # 2. backward(): compute the gradients of the loss.
+            # 3. step(): update the network parameters using the optimizer.
             self.__optimizer.zero_grad()
             logits=self.__network(x)                                       # (B,)
             loss=self.__loss_function(logits,y)
@@ -155,8 +219,16 @@ class Trainer:
 
     def __validate(self, loader):
         '''
-            __validate private method measures the loss and the balanced accuracy on the validation set.
-            No gradient is needed, so i use torch.no_grad().
+            We evaluate our network on the validation dataset
+            by computing the validation loss and balanced accuracy.
+
+            Since we do not update the network parameters during
+            validation, we disable gradient computation using
+            torch.no_grad().
+
+            We convert the predicted logits into probabilities
+            using the sigmoid function and pass these probabilities,
+            together with the corresponding labels, to our Evaluator.
         '''
 
         self.__network.eval()
@@ -186,7 +258,14 @@ class Trainer:
 
     def __save_checkpoint(self, weights, epoch):
         '''
-            __save_checkpoint private method saves the best weights in a file (if a path was given).
+            We save our best model weights in a checkpoint file
+            whenever the validation loss improves.
+
+            We also store the corresponding epoch number so that
+            we can identify when our model achieved its lowest
+            validation loss.
+
+            If no checkpoint path is provided, we skip this operation.
         '''
 
         if self.__checkpoint_path is None:
@@ -201,7 +280,12 @@ class Trainer:
 
     def get_history(self):
         '''
-            get_history method returns a copy of the training history.
+            We return a copy of our training history to prevent
+            external modifications from affecting the stored results.
+
+            We use this history to analyse the evolution of our
+            training loss, validation loss and balanced accuracy
+            throughout the training process.
         '''
 
         return [dict(h) for h in self.__history]

@@ -56,5 +56,6 @@
       "pretrained": true
     }
   ],
-  "out_folder": "results/train_cnn"
+  "out_folder": "results/train_cnn",
+  "resume": true
 }

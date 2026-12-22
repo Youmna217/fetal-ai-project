@@ -1,26 +1,35 @@
 # Authors : Youmna Chalak, Miryam Harajly
 
-# Step 1 : Plots of the NIPT data (requirement C2 asks for at least 3 plots)
+
+# Step 1: Exploratory data visualisation of our NIPT dataset.
+# We generate three plots to better understand our data
+# and satisfy requirement C2 of our project.
 
 import os
 
 import matplotlib
-matplotlib.use("Agg")          #I save the plots as files, i do not open windows
+matplotlib.use("Agg")          # We save our plots as files without opening graphical windows
 import matplotlib.pyplot as plt
 
 
-#My 1st class
+# Our NIPT data exploration class
 
 class NIPTExplorer:
     '''
-        NIPTExplorer class draws the plots of the data sheet and saves them as PNG files.
+        We use this class to explore our NIPT dataset visually
+        and generate the plots included in our datasheet.
+
+        We save all the generated figures as PNG files.
     '''
 
     def __init__(self, table, out_folder):
         '''
-            Constructor saves the table to explore and the folder of the images.
-            table is a loaded NIPTTable.
-            out_folder is where the PNG files are saved (for example results/plots).
+            We initialize our explorer by storing a copy of the
+            loaded NIPT table and the output folder.
+
+            The table parameter corresponds to a loaded NIPTTable.
+            The out_folder parameter specifies where we save our
+            figures, for example results/plots.
         '''
 
         self.__frame=table.get_frame()
@@ -30,7 +39,8 @@ class NIPTExplorer:
 
     def __save(self, filename):
         '''
-            __save private method saves the current figure and closes it.
+            We save the current figure in our output folder,
+            adjust its layout and close it after saving.
         '''
 
         path=os.path.join(self.__out_folder,filename)
@@ -43,22 +53,27 @@ class NIPTExplorer:
 
     def plot_class_balance(self):
         '''
-            plot_class_balance method draws the number of normal and trisomy records.
+            We visualise the distribution of normal and trisomy
+            records in our dataset.
+
+            This plot allows us to identify the class imbalance
+            before training our classification models.
         '''
 
-        #First i count the two classes
+        # First, we count the number of records in each class.
         normalNb=int((self.__frame["label"]==0).sum())
         trisomyNb=int((self.__frame["label"]==1).sum())
 
-        #Now i draw the bars
+        # We represent the two classes using a bar chart.
         plt.figure(figsize=(5,4))
         plt.bar(["Normal","Trisomy"],[normalNb,trisomyNb],color=["#4C72B0","#DD8452"])
 
-        #I write the number above each bar
+        # We display the exact number of records above each bar.
         for i,value in enumerate([normalNb,trisomyNb]):
             plt.text(i,value,str(value),ha="center",va="bottom")
 
-        #I leave space above the highest bar for its number
+        # We leave additional space above the highest bar
+        # to ensure that its numerical label remains visible.
         plt.ylim(0,max(normalNb,trisomyNb)*1.12)
         plt.ylabel("Number of records")
         plt.title("Class balance (female fetuses)")
@@ -67,17 +82,22 @@ class NIPTExplorer:
 
     def plot_records_per_patient(self):
         '''
-            plot_records_per_patient method shows how many blood tests each woman has.
-            This is why we need a patient-level split.
+            We examine the distribution of blood tests per patient
+            to determine how many records belong to the same woman.
+
+            This analysis highlights the importance of using a
+            patient-level split to prevent data leakage between
+            our training, validation and test sets.
         '''
 
-        #First i count the records of each patient with a dictionary
+        # We use a dictionary to count the records of each patient.
         countsNb={}
 
         for pid in self.__frame["patient_id"]:
             countsNb[pid]=countsNb.get(pid,0)+1
 
-        #Now i count how many patients have 1, 2, 3... records
+        # We calculate how many patients have one, two, three
+        # or more records in our dataset.
         histogram={}
 
         for n in countsNb.values():
@@ -95,13 +115,21 @@ class NIPTExplorer:
 
     def plot_z_scores(self, threshold=3.0):
         '''
-            plot_z_scores method draws the Z-scores of chromosomes 13, 18 and 21 for both classes.
-            threshold is the Z-score rule (a Z-score >= 3 is usually called positive).
+            We visualise the Z-score distributions of chromosomes
+            13, 18 and 21 for both classification classes.
+
+            We also include the screening threshold to compare
+            the observed distributions with the conventional
+            Z-score rule.
+
+            By default, we use a threshold of 3.0, meaning that
+            a Z-score greater than or equal to 3 is considered
+            positive according to this rule.
         '''
 
         fig,axes=plt.subplots(1,3,figsize=(12,4))
 
-        #I want one plot for each chromosome
+        # We create a separate subplot for each chromosome.
         for ax,name in zip(axes,["z13","z18","z21"]):
 
             normal=self.__frame.loc[self.__frame["label"]==0,name].dropna()
@@ -110,10 +138,13 @@ class NIPTExplorer:
             ax.hist(normal,bins=40,alpha=0.6,label="Normal",color="#4C72B0")
             ax.hist(trisomy,bins=40,alpha=0.8,label="Trisomy",color="#DD8452")
 
-            #Now i draw the rule threshold
+            # We represent the Z-score screening threshold
+            # using a vertical dashed line.
             ax.axvline(threshold,color="black",linestyle="--",label=f"Z = {threshold}")
 
-            #I make sure the threshold line is always visible (no Z21 value reaches 3)
+            # We adjust the horizontal axis to ensure that the
+            # threshold remains visible, particularly for chromosome 21,
+            # where none of the observed Z-scores reaches 3.
             left,right=ax.get_xlim()
             ax.set_xlim(left,max(right,threshold+0.5))
 
@@ -127,7 +158,15 @@ class NIPTExplorer:
 
     def plot_all(self):
         '''
-            plot_all method draws the 3 plots and returns the list of the saved files.
+            We generate all three exploratory plots:
+
+            - Class balance.
+            - Number of records per patient.
+            - Z-score distributions by class.
+
+            We return a list containing the paths of the saved
+            figures so that we can include them in our datasheet
+            and project report.
         '''
 
         resultR=[self.plot_class_balance(),

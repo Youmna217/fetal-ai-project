@@ -1,7 +1,6 @@
-# Authors : Youmna Chalak, Miryam Harajly
-
-# Step 3 and 4 : Training models from a JSON file (baselines and CNNs): every model x every seed,
-#                results stored in a list of dictionaries, then a table (mean +- std over the seeds)
+# Steps 3 and 4: Training our baseline models and CNNs using JSON configurations.
+# We train each model with every specified seed, store the individual results,
+# and calculate the mean and standard deviation across the seeds.
 
 import json
 import os
@@ -20,24 +19,31 @@ from prenatal_ai.splitting import PatientSplitter
 from prenatal_ai.ultrasound_data import UltrasoundCatalog, UltrasoundImages
 
 
-#My 1st function
+# Our function for reproducibility
 
 def set_seed(seed):
     '''
-        set_seed function fixes all the random generators, so a run can be repeated exactly.
+        We set the seeds of the random generators to improve
+        the reproducibility of our experiments.
     '''
 
     random.seed(seed)
     torch.manual_seed(seed)
 
 
-#My 2nd function
+# Loading our NIPT dataset
 
 def load_nipt(data_config):
     '''
-        load_nipt function returns the NIPT data of the female fetuses as a dictionary:
-        {"x": (N, F) float32, "y": (N,) int64, "splits": {"train": [...], ...}, "feature_names": [...]}
-        The split is the same patient-level split as in step 1 (same seed).
+        We load the NIPT records corresponding to female fetuses
+        and return a dictionary containing:
+        - x: feature tensor of shape (N, F), float32.
+        - y: label tensor of shape (N,), int64.
+        - splits: indices of the training, validation and test sets.
+        - feature_names: names of the selected features.
+
+        We use the same patient-level splitting procedure and seed
+        as in Step 1 to maintain consistency across our experiments.
     '''
 
     females=NIPTTable(data_config["csv_path"],data_config["encoding"]).load().female_only()
@@ -53,13 +59,19 @@ def load_nipt(data_config):
     return resultR
 
 
-#My 3rd function
+# Loading our ultrasound dataset
 
 def load_ultrasound(data_config, size):
     '''
-        load_ultrasound function returns the ultrasound training pool as a dictionary, like load_nipt.
-        The images come from the cache of step 2 and are made smaller (size x size) for the baselines:
-        a k-NN on 224 x 224 = 50,176 pixels would be slow and not better.
+        We load the ultrasound training pool and return its contents
+        in a dictionary, following the same structure as load_nipt.
+
+        We retrieve the images from the cache created in Step 2.
+        For our baseline models, we reduce the image dimensions
+        to avoid unnecessary computational costs.
+
+        For example, applying k-NN directly to 224 x 224 images
+        would require processing 50,176 pixel features per image.
     '''
 
     catalog=UltrasoundCatalog(data_config["root"],data_config["sources"]).scan()
@@ -68,7 +80,8 @@ def load_ultrasound(data_config, size):
 
     x=images.get_images().float()/255.0                                  # (N, 1, 224, 224) in [0, 1]
 
-    #I make the images smaller with an average pooling (a tensor operation)
+    # We reduce the image dimensions using average pooling,
+    # which allows us to perform the resizing through tensor operations.
     if size is not None and size<x.shape[-1]:
         x=F.adaptive_avg_pool2d(x,(size,size))                           # (N, 1, size, size)
 
@@ -82,34 +95,43 @@ def load_ultrasound(data_config, size):
     return resultR
 
 
-#My 1st class
+# Our training experiment class
 
 class TrainingExperiment:
     '''
-        TrainingExperiment class trains and evaluates every model of the configuration
-        with every seed, and saves the results, the table, the loss curves and the checkpoints.
-        It is used for the baselines (step 3) and for the CNNs (step 4).
-        The test set is NOT used here: it stays frozen until the final evaluation.
+        We use this class to train and evaluate all the models
+        specified in our configuration file with different random seeds.
+
+        We also save the evaluation results, summary table,
+        loss curves and model checkpoints.
+
+        We use the same class for our baseline models in Step 3
+        and our CNN architectures in Step 4.
+
+        We intentionally exclude the test sets from this process
+        and reserve them for the final evaluation.
     '''
 
     def __init__(self, config):
         '''
-            Constructor saves a copy of the configuration (for example configs/train_cnn.json).
+            We initialize the experiment by storing a copy of
+            the provided configuration, such as configs/train_cnn.json.
         '''
 
         self.__config=dict(config)
 
-        #The results: one dictionary per (model, seed)
+        # We store one dictionary of results for each model and seed combination.
         self.__results=[]
 
     def run(self):
         '''
-            run method does all the experiment and returns a summary dictionary.
+            We execute the complete training experiment and return
+            a dictionary summarizing the obtained results.
         '''
 
         config=self.__config
 
-        #First i load the data
+        # First, we load the dataset configuration.
         with open(config["data_config"]) as f:
             dataConfig=json.load(f)
 
@@ -129,15 +151,30 @@ class TrainingExperiment:
         outFolder=config["out_folder"]
         os.makedirs(outFolder,exist_ok=True)
 
-        #I keep a copy of the configuration next to the results (the final evaluation rebuilds the models from it)
+        # We save a copy of our configuration alongside the results.
+        # This allows us to reconstruct the models during the final evaluation.
         with open(os.path.join(outFolder,"config.json"),"w") as f:
             json.dump(config,f,indent=2)
 
         evaluator=Evaluator()
         histories={}
+        resultsPath=os.path.join(outFolder,"results.json")
+
+        # We allow interrupted experiments to resume without repeating
+        # training runs that have already been completed.
         self.__results=[]
 
-        #Now i train and evaluate every model with every seed
+        if config.get("resume",False) and os.path.exists(resultsPath):
+            with open(resultsPath) as f:
+                self.__results=json.load(f)
+            print(f"Resuming: {len(self.__results)} finished runs found",flush=True)
+
+        for r in self.__results:
+            if "history" in r:
+                histories[r["model"]]=r["history"]
+
+        # We train and evaluate each model using every seed
+        # specified in our configuration.
         for modelConfig in config["models"]:
             for seed in config["seeds"]:
 
@@ -146,14 +183,23 @@ class TrainingExperiment:
                 modelName=modelConfig.get("name",modelConfig["type"])
                 checkpoint=os.path.join(outFolder,"checkpoints",f"{modelName}_seed{seed}.pt")
 
+                # When resuming an experiment, we skip combinations
+                # of models and seeds that have already been completed.
+                done=[r for r in self.__results if r.get("config_name",r["model"])==modelName and r["seed"]==seed]
+
+                if done:
+                    print(f"{modelName}, seed {seed}: already done, skipped",flush=True)
+                    continue
+
                 print(f"Training {modelName}, seed {seed}...",flush=True)
                 model=build_model(modelConfig,data["feature_names"],checkpoint)
                 model.fit(x[train],y[train],x[val],y[val])
 
-                #I evaluate on the validation set (the test set stays frozen)
+                # We evaluate our trained model on the validation set only.
+                # The test sets remain reserved for the final evaluation.
                 metrics=evaluator.evaluate(y[val],model.predict_proba(x[val]))
 
-                result={"model":model.get_name(),"seed":seed,"split":"val",
+                result={"model":model.get_name(),"config_name":modelName,"seed":seed,"split":"val",
                         "balanced_accuracy":metrics["balanced_accuracy"],
                         "auc":metrics["auc"],
                         "confidence":metrics["confidence"],
@@ -163,16 +209,21 @@ class TrainingExperiment:
                 print(f"  {model.get_name():28s} seed {seed}: "
                       f"balanced acc {metrics['balanced_accuracy']:.3f}  AUC {metrics['auc']:.3f}",flush=True)
 
-                #I keep the history of the first seed for the loss curves
+                # We keep the training history of the first seed
+                # to generate the training and validation loss curves.
                 if seed==config["seeds"][0] and len(model.get_history())>0:
                     histories[model.get_name()]=model.get_history()
+                    result["history"]=model.get_history()
+
+                # We save our results after every completed run
+                # to preserve our progress if training is interrupted.
+                with open(resultsPath,"w") as f:
+                    json.dump(self.__results,f,indent=2)
 
         table=self.summary_table()
 
-        #I save everything
-        with open(os.path.join(outFolder,"results.json"),"w") as f:
-            json.dump(self.__results,f,indent=2)
-
+        # Once all runs are completed, we save the summary table.
+        # The individual results have already been saved during training.
         with open(os.path.join(outFolder,"table.md"),"w") as f:
             f.write(self.table_to_markdown(table))
 
@@ -184,8 +235,14 @@ class TrainingExperiment:
 
     def summary_table(self):
         '''
-            summary_table method groups the results by model (dictionary) and computes
-            the mean and the standard deviation over the seeds (tensors).
+            We group the experimental results according to the model.
+
+            For each model, we use tensor operations to calculate
+            the mean and standard deviation of balanced accuracy
+            and AUC across the different seeds.
+
+            This allows us to compare both the performance
+            and the variability of our models.
         '''
 
         groups={}
@@ -199,7 +256,8 @@ class TrainingExperiment:
             bacc=torch.tensor([r["balanced_accuracy"] for r in rows])
             auc=torch.tensor([r["auc"] for r in rows])
 
-            #With one seed the standard deviation is 0 (unbiased=False avoids NaN)
+            # We use unbiased=False to obtain a standard deviation
+            # of zero instead of NaN when only one seed is available.
             table.append({"model":name,"seeds":len(rows),
                           "balanced_accuracy_mean":bacc.mean().item(),
                           "balanced_accuracy_std":bacc.std(unbiased=False).item(),
@@ -211,7 +269,9 @@ class TrainingExperiment:
     @staticmethod
     def table_to_markdown(table):
         '''
-            table_to_markdown function writes the table in Markdown, ready for the README or the report.
+            We convert our summary table into Markdown format
+            so that we can easily include the results in our
+            README file or final report.
         '''
 
         lines=["| Model | Seeds | Balanced accuracy (val) | AUC (val) |",
@@ -227,7 +287,11 @@ class TrainingExperiment:
     @staticmethod
     def __plot_loss_curves(name, history, out_folder):
         '''
-            __plot_loss_curves private method draws the training and validation loss of one model.
+            We plot the training and validation loss curves
+            of a given model across the epochs.
+
+            These plots help us observe the learning behaviour
+            of our models and identify possible signs of overfitting.
         '''
 
         epochs=[h["epoch"] for h in history]
@@ -249,11 +313,12 @@ class TrainingExperiment:
 
     def get_results(self):
         '''
-            get_results method returns a copy of the list of results.
+            We return a copy of the results list with a copy
+            of each individual results dictionary.
         '''
 
         return [dict(r) for r in self.__results]
 
 
-#The baselines of step 3 use the same class
+# We reuse the same experiment class for our baseline models in Step 3.
 BaselineExperiment=TrainingExperiment
