@@ -100,7 +100,6 @@ class FinalEvaluation:
         # seed, test set and degradation.
         self.__results=[]
 
-    # ------------------------------------------------------------------ main steps
 
     def run(self):
         '''
@@ -252,7 +251,6 @@ class FinalEvaluation:
                                        "confidence":metrics["confidence"],
                                        "confusion_matrix":metrics["confusion_matrix"]})
 
-    # ------------------------------------------------------------------ tables
 
     def __select(self, **conditions):
         '''
@@ -436,7 +434,7 @@ class FinalEvaluation:
 
         return "\n".join(lines)+"\n"
 
-    # ------------------------------------------------------------------ plots
+ 
 
     def __curve(self, name, kind, levels, metric, test_set="internal_test"):
         '''
@@ -532,7 +530,7 @@ class FinalEvaluation:
                                    "Confidence on the internal test set (mean ± std over 3 seeds)",
                                    "confidence_curves.png",out_folder)
 
-    # ------------------------------------------------------------------ error analysis
+    
 
     def __error_analysis(self, settings, train_config, train, test_sets, out_folder):
         '''
@@ -596,7 +594,7 @@ class FinalEvaluation:
 
         return path
 
-    # ------------------------------------------------------------------ NIPT audit
+    
 
     def __nipt_test(self, settings, out_folder):
         '''
