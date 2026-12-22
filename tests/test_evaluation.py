@@ -74,3 +74,14 @@ def test_evaluate_returns_all_metrics():
     # We compare the computed balanced accuracy with our
     # manually calculated expected value of 0.75.
     assert math.isclose(result["balanced_accuracy"], 0.75)
+    
+
+def test_sensitivity_specificity_by_hand():
+    #2 non-standard: 1 right, 1 wrong / 2 standard: both right
+    y_true = torch.tensor([0, 0, 1, 1])
+    y_pred = torch.tensor([0, 1, 1, 1])
+    cm = Evaluator.confusion_matrix(y_true, y_pred, n_classes=2)
+    sensitivity, specificity = Evaluator.sensitivity_specificity(cm)
+
+    assert sensitivity == 1.0
+    assert specificity == 0.5

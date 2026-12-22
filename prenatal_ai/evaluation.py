@@ -83,6 +83,20 @@ class Evaluator:
         recall = cm.diagonal() / per_class_total.clamp(min=1)                     # (K,)
         present = per_class_total > 0                                             # (K,) bool mask
         return recall[present].mean().item()
+    
+    @staticmethod
+    def sensitivity_specificity(cm):
+        """
+        we compute the sensitivity (recall of class 1) and the 
+        specificity(recall or class 0) from the 2x2 confusion matrix 
+        
+        """
+        cm=cm.float()
+        tn, fp = cm[0, 0], cm[0, 1]
+        fn, tp = cm[1, 0], cm[1, 1]
+        sensitivity = (tp / (tp + fn).clamp(min=1)).item()
+        specificity = (tn / (tn + fp).clamp(min=1)).item()
+        return sensitivity, specificity
 
     @staticmethod
     def auc(y_true, score):
